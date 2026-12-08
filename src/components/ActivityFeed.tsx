@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fmtSGD } from "@/lib/constants";
-import { addedOnOtherDay, fmtAdded, fmtDay, type FeedItem } from "@/lib/activity";
+import { fmtDay, type FeedItem } from "@/lib/activity";
 
 export function ActivityFeed({
   slug,
@@ -35,9 +35,6 @@ export function ActivityFeed({
                 <span className="block text-xs text-inkmuted">
                   {item.e.category} · {fmtDay(item.e.date)} · paid by {byId.get(item.e.payerMemberId)?.username}
                 </span>
-                {addedOnOtherDay(item.e.createdAt, item.e.date) && (
-                  <span className="block text-xs text-inkmuted">added {fmtAdded(item.e.createdAt)}</span>
-                )}
               </span>
               <span className="tnum font-display font-semibold">{fmtSGD(item.e.amountCents)}</span>
             </Link>
@@ -56,9 +53,6 @@ export function ActivityFeed({
                 {fmtDay(item.s.date)}
                 {item.s.note ? ` · ${item.s.note}` : ""}
               </span>
-              {addedOnOtherDay(item.s.createdAt, item.s.date) && (
-                <span className="block text-xs text-inkmuted">added {fmtAdded(item.s.createdAt)}</span>
-              )}
             </span>
             <span className="tnum font-display font-semibold text-inkmuted">{fmtSGD(item.s.amountCents)}</span>
             </Link>

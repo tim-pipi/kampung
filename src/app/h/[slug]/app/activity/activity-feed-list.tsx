@@ -14,7 +14,6 @@ import { loadMoreActivity } from "./actions";
 
 const SORT_LABELS: Record<FeedSort, string> = {
   added: "Recently added",
-  date: "Expense date",
   amountDesc: "Amount: high to low",
   amountAsc: "Amount: low to high",
 };
