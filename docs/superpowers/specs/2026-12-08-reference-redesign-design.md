@@ -9,7 +9,7 @@ mockup". Match their layout, order, shapes and copy, translated to Kampung's
 tokens in both themes. The only intended deviations are the ones this
 document states: no "When" field (owner), the Activity tab removed from the
 tab bar (owner), the Happy Roofs mark instead of 🏠 above the house name, and
-a filter icon on Home's top-right button.
+a filter icon in Home's top-left circle.
 
 ## Why
 
@@ -172,8 +172,9 @@ texture on `body::before`, the skyline on landing/login, the Happy Roofs mark.
   `recurring-form.tsx`. This genuinely reduces code, which `CLAUDE.md`
   allows; the rest of the two forms stays separate. Update that `CLAUDE.md`
   note.
-- **Home's top-right button is filters only** (sort + type/person/category/
-  month), using a filter icon, not 🔍. No free-text search (not requested;
+- **Home's top-left circle (the mockup's ⋯ position; the avatar keeps the
+  right) is filters only** (sort + type/person/category/month), using a
+  filter icon, not 🔍. No free-text search (not requested;
   would touch `FeedQuery` validation).
 
 ## Constraints (from `CLAUDE.md`, unchanged)
