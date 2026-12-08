@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SheetHeader } from "@/components/SheetHeader";
 import { requireMember } from "@/lib/guard";
 import { ExpenseForm } from "../expense-form";
 
@@ -8,10 +8,7 @@ export default async function NewExpense({ params }: { params: { slug: string } 
   const { me, houseMembers } = await requireMember(params.slug);
   return (
     <main className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <Link href={`/h/${params.slug}/app`} className="text-sm text-inkmuted hover:underline">
-        ← Back
-      </Link>
-      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">Add expense</h1>
+      <SheetHeader title="Add expense" href={`/h/${params.slug}/app`} />
       <ExpenseForm
         slug={params.slug}
         meId={me.id}

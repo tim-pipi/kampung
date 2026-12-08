@@ -84,7 +84,6 @@ export async function saveExpense(_prev: FormState, formData: FormData): Promise
     if (!description) throw new Error("Enter a description.");
     const amountCents = parseAmountCents(String(formData.get("amount")));
     const category = String(formData.get("category"));
-    const date = String(formData.get("date"));
     const payerMemberId = Number(formData.get("payer"));
     if (!houseMembers.some((m) => m.id === payerMemberId))
       throw new Error("Pick who paid.");
@@ -103,7 +102,6 @@ export async function saveExpense(_prev: FormState, formData: FormData): Promise
           description,
           amountCents,
           category,
-          date,
           payerMemberId,
           splitMethod: config.method,
           splitConfig: config,
@@ -149,7 +147,7 @@ export async function saveExpense(_prev: FormState, formData: FormData): Promise
           description,
           amountCents,
           category,
-          date,
+          date: sgDate(),
           payerMemberId,
           splitMethod: config.method,
           splitConfig: config,
@@ -252,13 +250,12 @@ export async function settleUp(_prev: FormState, formData: FormData): Promise<Fo
     if (!ids.includes(fromMemberId) || !ids.includes(toMemberId))
       throw new Error("Unknown member.");
     const note = String(formData.get("note") ?? "").trim() || null;
-    const date = String(formData.get("date") || sgDate());
     await db().insert(settlements).values({
       houseId: house.id,
       fromMemberId,
       toMemberId,
       amountCents,
-      date,
+      date: sgDate(),
       note,
       createdBy: me.id,
     });
@@ -274,7 +271,7 @@ export async function settleUp(_prev: FormState, formData: FormData): Promise<Fo
     return { error: e instanceof Error ? e.message : "Something went wrong." };
   }
   revalidatePath(`/h/${slug}/app`);
-  return undefined;
+  redirect(`/h/${slug}/app`);
 }
 
 export async function quickSettle(formData: FormData) {
