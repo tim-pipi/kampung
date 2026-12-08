@@ -20,7 +20,7 @@ export function PageHeader({
       {backHref && (
         <Link
           href={backHref}
-          aria-label={backLabel.replace(/^←s*/, "")}
+          aria-label={backLabel.replace(/^←\s*/, "")}
           className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card transition duration-100 active:scale-[0.97]"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
