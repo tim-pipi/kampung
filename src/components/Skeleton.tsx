@@ -39,7 +39,7 @@ export function PageHeaderSkeleton({
   );
 }
 
-// Stack of white card rows — matches ActivityFeed / shopping / recurring rows.
+// Stack of card rows — matches shopping / recurring rows.
 export function CardListSkeleton({ rows = 4, className = "mt-2" }: { rows?: number; className?: string }) {
   return (
     <ul className={`space-y-2 ${className}`} aria-hidden="true">
@@ -62,59 +62,42 @@ export function SectionTitleSkeleton({ title }: { title: string }) {
   );
 }
 
-// ---- Dashboard ----
+// ---- Home ----
 
-export function BalancesSkeleton() {
+export function PositionSkeleton() {
   return (
-    <section className="mt-6 rounded-xl bg-surface shadow-card" aria-hidden="true">
-      <div className="px-5 pb-4 pt-5">
-        <Skeleton className="h-4 w-20" />
-        <Skeleton className="mt-1.5 h-9 w-40" />
+    <section className="mt-6 space-y-2" aria-hidden="true">
+      <div className="row py-3.5">
+        <Skeleton className="h-9 w-9 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-3.5 w-20" />
+        </div>
       </div>
-      <div className="flex items-baseline justify-between border-t border-line px-5 pt-4">
-        <SectionTitleSkeleton title="Balances" />
-        <Skeleton className="h-3 w-32" />
+      <div className="row min-h-11 justify-center">
+        <Skeleton className="h-4 w-44" />
       </div>
-      <ul className="mt-2 divide-y divide-line px-5">
-        {Array.from({ length: 4 }, (_, i) => (
-          <li key={i} className="flex items-center justify-between py-2.5">
-            <span className="flex items-center gap-2">
-              <Skeleton className="h-2.5 w-2.5 rounded-full" />
-              <Skeleton className="h-4 w-24" />
-            </span>
-            <Skeleton className="h-5 w-20" />
+    </section>
+  );
+}
+
+export function HomeFeedSkeleton() {
+  return (
+    <section className="mt-6" aria-hidden="true">
+      <Skeleton className="mb-2 ml-1 h-4 w-16" />
+      <ul className="space-y-2">
+        {Array.from({ length: 5 }, (_, i) => (
+          <li key={i} className="row">
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3.5 w-24" />
+            </div>
+            <Skeleton className="h-5 w-16" />
           </li>
         ))}
       </ul>
-      <div className="receipt-edge h-3 w-full bg-surface" />
     </section>
-  );
-}
-
-export function DashboardActivitySkeleton() {
-  return (
-    <section className="mt-6">
-      <SectionTitleSkeleton title="Activity" />
-      <CardListSkeleton rows={5} />
-    </section>
-  );
-}
-
-// ---- Activity page (filter controls + feed) ----
-
-export function ActivityFeedSkeleton() {
-  return (
-    <div aria-hidden="true">
-      <div className="grid grid-cols-2 gap-2">
-        {["col-span-2", "", "", "", ""].map((span, i) => (
-          <div key={i} className={`flex flex-col gap-1 ${span}`}>
-            <Skeleton className="h-3 w-14" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-          </div>
-        ))}
-      </div>
-      <CardListSkeleton rows={6} />
-    </div>
   );
 }
 

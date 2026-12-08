@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ShoppingCart, CalendarDays, Receipt, MoreHorizontal, type LucideIcon } from "lucide-react";
+import { Home, ShoppingCart, CalendarDays, MoreHorizontal, type LucideIcon } from "lucide-react";
 
 // Exact-path allowlist, not regex on dynamic segments — deliberately explicit
 // so a future new route doesn't accidentally show/hide the bar by matching a
 // pattern nobody intended. Paths are relative to `/h/<slug>/app`.
-const VISIBLE_PATHS = new Set(["", "/activity", "/shopping", "/events", "/recurring", "/members", "/telegram", "/more"]);
+const VISIBLE_PATHS = new Set(["", "/shopping", "/events", "/recurring", "/members", "/telegram", "/more"]);
 
 const MORE_PATHS = new Set(["/more", "/recurring", "/members", "/telegram"]);
 
@@ -23,7 +23,6 @@ const TABS: Tab[] = [
   { key: "home", label: "Home", relHref: "", icon: Home, isActive: (r) => r === "" },
   { key: "shopping", label: "Shopping", relHref: "/shopping", icon: ShoppingCart, isActive: (r) => r === "/shopping" },
   { key: "calendar", label: "Calendar", relHref: "/events", icon: CalendarDays, isActive: (r) => r === "/events" },
-  { key: "activity", label: "Activity", relHref: "/activity", icon: Receipt, isActive: (r) => r === "/activity" },
   { key: "more", label: "More", relHref: "/more", icon: MoreHorizontal, isActive: (r) => MORE_PATHS.has(r) },
 ];
 
