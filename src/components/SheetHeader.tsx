@@ -7,6 +7,8 @@ export function SheetHeader({ title, href, icon = "close" }: { title: string; hr
     <div className="flex items-center justify-between">
       <Link
         href={href}
+        // Replace, so swiping back from the destination can't reopen this sheet.
+        replace
         aria-label={icon === "close" ? "Close" : "Back"}
         className="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card transition duration-100 active:scale-[0.97]"
       >

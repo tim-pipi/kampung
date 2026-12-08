@@ -73,10 +73,12 @@ export async function PositionSection({
 export async function FeedSection({
   slug,
   houseId,
+  meId,
   houseMembers,
 }: {
   slug: string;
   houseId: number;
+  meId: number;
   houseMembers: Member[];
 }) {
   const feed = await fetchFeed(houseId, DEFAULT_FEED_QUERY);
@@ -89,6 +91,7 @@ export async function FeedSection({
       initialItems={feed.slice(0, ACTIVITY_PAGE_SIZE)}
       initialHasMore={feed.length > ACTIVITY_PAGE_SIZE}
       byId={Object.fromEntries(houseMembers.map((m) => [m.id, { username: m.username }]))}
+      meId={meId}
       months={months}
       todayYmd={sgDayOf(new Date())}
     />

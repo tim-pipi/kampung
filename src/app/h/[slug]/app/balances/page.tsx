@@ -29,7 +29,7 @@ async function BalancesBody({ slug, houseId, meId, members }: { slug: string; ho
   const shown = members.filter((m) => m.active === 1 || (net[m.id] ?? 0) !== 0);
   return (
     <>
-      <div className="group-list mt-6">
+      <div className="group-list mt-6 rounded-b-none">
         {shown.map((m) => {
           const n = net[m.id] ?? 0;
           return (
@@ -57,8 +57,9 @@ async function BalancesBody({ slug, houseId, meId, members }: { slug: string; ho
             </div>
           );
         })}
-        <div aria-hidden="true" className="receipt-edge -mx-4 h-3 bg-surface" />
       </div>
+      {/* Outside .group-list so the notches show the paper beneath. */}
+      <div aria-hidden="true" className="receipt-edge h-3 w-full bg-surface" />
       <Link href={`/h/${slug}/app/settle`} className="row mt-3 min-h-11 justify-center font-semibold text-accentdark">
         Settle up
       </Link>

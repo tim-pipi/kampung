@@ -30,9 +30,9 @@ export function PageHeaderSkeleton({
 }) {
   return (
     <div>
-      {withBack && <Skeleton className="mb-2 h-4 w-36" />}
+      {withBack && <Skeleton className="mb-2 h-11 w-11 rounded-full" />}
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{title}</h1>
         {withAction && <Skeleton className="h-9 w-32 rounded-lg" />}
       </div>
     </div>

@@ -51,9 +51,9 @@ const COMPARATORS: Record<FeedSort, (a: FeedItem, b: FeedItem) => number> = {
   amountAsc: (a, b) => amountOf(a) - amountOf(b) || byAdded(a, b),
 };
 
-// Merges expenses + settlements into one feed. Shared by the dashboard (which
-// only shows the most recent slice) and the Home "Load more" history, so the
-// merge/sort order never drifts between the two.
+// Merges expenses + settlements into one feed. Called only via fetchFeed()
+// (lib/activity-data.ts), which serves both Home's first page and "Load more",
+// so the merge/sort order is the same for both.
 export function buildFeed(
   exp: ExpenseRow[],
   setl: SettlementRow[],

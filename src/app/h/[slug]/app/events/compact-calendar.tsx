@@ -35,6 +35,7 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
             const day = Number(date.split("-")[2]);
             const isToday = date === data.todayDate;
             const isSelected = date === selected;
+            const count = data.occurrencesByDate[date]?.length ?? 0;
             const dots = (data.occurrencesByDate[date] ?? []).slice(0, 3);
             return (
               <button
@@ -42,7 +43,7 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
                 type="button"
                 onClick={() => setSelected(date)}
                 aria-pressed={isSelected}
-                aria-label={`${fmtDay(date)}, ${data.occurrencesByDate[date]?.length ?? 0} events`}
+                aria-label={`${fmtDay(date)}, ${count} ${count === 1 ? "event" : "events"}`}
                 className="flex h-12 flex-col items-center justify-center gap-1 rounded-lg transition active:scale-95"
               >
                 <span

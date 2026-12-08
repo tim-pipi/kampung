@@ -43,7 +43,7 @@ export default async function Home({ params }: { params: { slug: string } }) {
         </Suspense>
 
         <Suspense fallback={<HomeFeedSkeleton />}>
-          <FeedSection slug={params.slug} houseId={house.id} houseMembers={houseMembers} />
+          <FeedSection slug={params.slug} houseId={house.id} meId={me.id} houseMembers={houseMembers} />
         </Suspense>
       </HomeShell>
 

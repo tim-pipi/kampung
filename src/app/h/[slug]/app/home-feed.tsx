@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { CATEGORIES, SETTLEMENT_EMOJI, categoryEmoji, fmtSGD } from "@/lib/constants";
 import {
   DEFAULT_FEED_QUERY,
@@ -35,7 +35,7 @@ function fmtMonth(ym: string): string {
 
 type ById = Record<number, { username: string }>;
 
-function FeedRow({ slug, item, byId }: { slug: string; item: FeedItem; byId: ById }) {
+function FeedRow({ slug, item, byId, meId }: { slug: string; item: FeedItem; byId: ById; meId: number }) {
   if (item.kind === "expense") {
     return (
       <li>
@@ -49,7 +49,11 @@ function FeedRow({ slug, item, byId }: { slug: string; item: FeedItem; byId: ByI
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{item.e.description}</span>
             <span className="block text-sm text-inkmuted">
-              Paid by <span className="font-semibold">{byId[item.e.payerMemberId]?.username}</span>
+              Paid by{" "}
+              <span className="font-semibold">
+                {byId[item.e.payerMemberId]?.username}
+                {item.e.payerMemberId === meId && " (me)"}
+              </span>
             </span>
           </span>
           <span className="tnum font-display font-semibold">{fmtSGD(item.e.amountCents)}</span>
@@ -84,6 +88,7 @@ export function HomeFeed({
   initialItems,
   initialHasMore,
   byId,
+  meId,
   months,
   todayYmd,
 }: {
@@ -91,11 +96,12 @@ export function HomeFeed({
   initialItems: FeedItem[];
   initialHasMore: boolean;
   byId: ById;
+  meId: number;
   months: string[];
   // Server-computed SGT day, so "Today"/"Yesterday" hydrate identically.
   todayYmd: string;
 }) {
-  const { open } = useFilters();
+  const { open, setActive } = useFilters();
   const [query, setQuery] = useState<FeedQuery>(DEFAULT_FEED_QUERY);
   const [items, setItems] = useState(initialItems);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -107,6 +113,8 @@ export function HomeFeed({
 
   const filtersActive =
     query.type !== "all" || query.memberId !== null || query.category !== null || query.month !== null;
+  useEffect(() => setActive(filtersActive), [filtersActive, setActive]);
+  const clearFilters = () => changeQuery({ ...DEFAULT_FEED_QUERY, sort: query.sort });
 
   const changeQuery = (patch: Partial<FeedQuery>) => {
     const next = { ...query, ...patch };
@@ -134,7 +142,11 @@ export function HomeFeed({
       try {
         const { items: next, hasMore: more } = await loadMoreActivity(slug, items.length, query);
         if (id !== requestId.current) return;
-        setItems((prev) => [...prev, ...next]);
+        // A concurrent insert can shift the page, so skip rows we already show.
+        setItems((prev) => {
+          const seen = new Set(prev.map((i) => `${i.kind}-${i.id}`));
+          return [...prev, ...next.filter((i) => !seen.has(`${i.kind}-${i.id}`))];
+        });
         setHasMore(more);
       } catch {
         if (id === requestId.current) setError("Couldn't load more. Try again.");
@@ -227,12 +239,25 @@ export function HomeFeed({
           {filtersActive && (
             <button
               type="button"
-              onClick={() => changeQuery({ ...DEFAULT_FEED_QUERY, sort: query.sort })}
+              onClick={clearFilters}
               className="col-span-2 inline-flex min-h-11 items-center justify-center rounded-full font-semibold text-accentdark active:bg-accentsoft/70"
             >
               Clear filters
             </button>
           )}
+        </div>
+      )}
+
+      {!open && filtersActive && (
+        <div className="mb-3 flex items-center justify-between px-1">
+          <span className="text-sm font-semibold text-accentdark">Filtered</span>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-accentdark active:bg-accentsoft/70"
+          >
+            Clear
+          </button>
         </div>
       )}
 
@@ -247,7 +272,7 @@ export function HomeFeed({
               {g.day && <h2 className="mb-2 px-1 text-[15px] font-semibold">{dayLabel(g.day, todayYmd)}</h2>}
               <ul className="space-y-2">
                 {g.items.map((item) => (
-                  <FeedRow key={`${item.kind}${item.id}`} slug={slug} item={item} byId={byId} />
+                  <FeedRow key={`${item.kind}-${item.id}`} slug={slug} item={item} byId={byId} meId={meId} />
                 ))}
               </ul>
             </div>

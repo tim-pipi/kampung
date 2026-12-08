@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { settlements } from "@/db/schema";
@@ -6,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { requireMember } from "@/lib/guard";
 import { fmtSGD } from "@/lib/constants";
 import { fmtDay } from "@/lib/activity";
+import { SheetHeader } from "@/components/SheetHeader";
 import { DeleteSettlementButton } from "./delete-button";
 
 export const dynamic = "force-dynamic";
@@ -22,16 +22,10 @@ export default async function SettlementDetail({ params }: { params: { slug: str
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <Link
-        href={`/h/${params.slug}/app`}
-        className="-mt-3 inline-flex min-h-11 items-center text-sm text-inkmuted hover:underline"
-      >
-        ← Back
-      </Link>
-      <h1 className="font-display text-2xl font-bold tracking-tight">Settlement</h1>
-      <p className="mt-1 text-xs text-inkmuted">Recorded by {name(s.createdBy)}</p>
+      <SheetHeader title="Settlement" icon="back" href={`/h/${params.slug}/app`} />
+      <p className="mt-3 text-center text-xs text-inkmuted">Recorded by {name(s.createdBy)}</p>
 
-      <section className="mt-6 rounded-xl bg-surface p-5 shadow-card">
+      <section className="mt-6 rounded-[22px] bg-surface p-5 shadow-card">
         <p className="text-sm text-inkmuted">
           {name(s.fromMemberId)} paid {name(s.toMemberId)}
         </p>

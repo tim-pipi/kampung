@@ -280,7 +280,15 @@ export async function quickSettle(formData: FormData) {
   const fromMemberId = Number(formData.get("from"));
   const toMemberId = Number(formData.get("to"));
   const amountCents = Number(formData.get("amountCents"));
-  if (fromMemberId !== toMemberId && amountCents > 0) {
+  // Invariant 6: ids come from the form, so only accept members of this house.
+  const ids = houseMembers.map((m) => m.id);
+  if (
+    fromMemberId !== toMemberId &&
+    ids.includes(fromMemberId) &&
+    ids.includes(toMemberId) &&
+    Number.isInteger(amountCents) &&
+    amountCents > 0
+  ) {
     await db().insert(settlements).values({
       houseId: house.id,
       fromMemberId,
