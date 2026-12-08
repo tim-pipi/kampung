@@ -1,13 +1,14 @@
 import { cache } from "react";
 import Link from "next/link";
 import { db } from "@/db";
-import { expenses, expenseShares, settlements, houseEvents } from "@/db/schema";
-import { and, eq, gte, desc, inArray } from "drizzle-orm";
-import { computeNet, simplify } from "@/lib/balances";
+import { houseEvents } from "@/db/schema";
+import { and, eq, gte } from "drizzle-orm";
+import { loadLedger } from "@/lib/ledger-data";
+import { fetchFeed } from "@/lib/activity-data";
 import { fmtSGD } from "@/lib/constants";
 import { formatEventDate, formatEventTime } from "@/lib/events";
 import { sgToday } from "@/lib/recurring";
-import { buildFeed } from "@/lib/activity";
+import { DEFAULT_FEED_QUERY } from "@/lib/activity";
 import { ActivityFeed } from "@/components/ActivityFeed";
 import { MarkPaidForm } from "./mark-paid-form";
 
@@ -19,29 +20,8 @@ type Member = { id: number; username: string; color: string; active: number };
 
 const DASHBOARD_FEED_LIMIT = 8;
 
-// Balances and Activity both need the full ledger; cache() dedupes it to a
-// single fetch per request even though the two sections render independently.
-// Shares are selected via a subquery on house expenses so all three queries
-// run in parallel instead of waiting on the expense ids first.
-const loadLedger = cache(async (houseId: number) => {
-  const [exp, setl, shares] = await Promise.all([
-    db().query.expenses.findMany({
-      where: eq(expenses.houseId, houseId),
-      orderBy: [desc(expenses.date), desc(expenses.id)],
-    }),
-    db().query.settlements.findMany({
-      where: eq(settlements.houseId, houseId),
-      orderBy: [desc(settlements.date), desc(settlements.id)],
-    }),
-    db().query.expenseShares.findMany({
-      where: inArray(
-        expenseShares.expenseId,
-        db().select({ id: expenses.id }).from(expenses).where(eq(expenses.houseId, houseId))
-      ),
-    }),
-  ]);
-  return { exp, setl, shares };
-});
+// Balances and Activity both need the feed; cache() dedupes it per request.
+const loadFeed = cache((houseId: number) => fetchFeed(houseId, DEFAULT_FEED_QUERY));
 
 export async function BalancesSection({
   slug,
@@ -54,25 +34,13 @@ export async function BalancesSection({
   meId: number;
   houseMembers: Member[];
 }) {
-  const { exp, setl, shares } = await loadLedger(houseId);
+  const [{ net, transfers }, feed] = await Promise.all([loadLedger(houseId), loadFeed(houseId)]);
   const byId = new Map(houseMembers.map((m) => [m.id, m]));
 
-  const sharesByExpense = new Map<number, { memberId: number; shareCents: number }[]>();
-  for (const s of shares) {
-    const list = sharesByExpense.get(s.expenseId) ?? [];
-    list.push({ memberId: s.memberId, shareCents: s.shareCents });
-    sharesByExpense.set(s.expenseId, list);
-  }
-
-  const net = computeNet(
-    exp.map((e) => ({ payerMemberId: e.payerMemberId, shares: sharesByExpense.get(e.id) ?? [] })),
-    setl
+  const monthSpend = feed.reduce(
+    (a, i) => (i.kind === "expense" && i.e.date.slice(0, 7) === sgToday().ym ? a + i.e.amountCents : a),
+    0
   );
-  const transfers = simplify(net);
-
-  const monthSpend = exp
-    .filter((e) => e.date.slice(0, 7) === sgToday().ym)
-    .reduce((a, e) => a + e.amountCents, 0);
 
   // Your own position leads: it's the question you open the app with.
   const myNet = net[meId] ?? 0;
@@ -219,9 +187,8 @@ export async function ActivitySection({
   houseId: number;
   houseMembers: Member[];
 }) {
-  const { exp, setl } = await loadLedger(houseId);
+  const feed = await loadFeed(houseId);
   const byId = new Map(houseMembers.map((m) => [m.id, m]));
-  const feed = buildFeed(exp, setl);
 
   return (
     <section className="mt-6">

@@ -21,3 +21,19 @@ export function fmtSGD(cents: number): string {
   const sign = cents < 0 ? "-" : "";
   return `${sign}S$${(Math.abs(cents) / 100).toFixed(2)}`;
 }
+
+export const CATEGORY_EMOJI: Record<(typeof CATEGORIES)[number], string> = {
+  Rent: "🏠",
+  Utilities: "💡",
+  Internet: "📶",
+  Groceries: "🛒",
+  Household: "🧴",
+  Food: "🍜",
+  Other: "📦",
+};
+
+export const SETTLEMENT_EMOJI = "💸";
+
+export function categoryEmoji(c: string): string {
+  return (CATEGORY_EMOJI as Record<string, string>)[c] ?? "📦";
+}
