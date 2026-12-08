@@ -188,16 +188,19 @@ export function CalendarSkeleton() {
 export function FormPageSkeleton({ title, fields = 5 }: { title: string; fields?: number }) {
   return (
     <SkeletonPage className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <Skeleton className="h-4 w-14" />
-      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">{title}</h1>
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-11 w-11 rounded-full" />
+        <h1 className="text-[17px] font-semibold">{title}</h1>
+        <span className="w-11" />
+      </div>
       <div className="mt-6 space-y-5">
         {Array.from({ length: fields }, (_, i) => (
           <div key={i} className="space-y-2">
             <Skeleton className="h-3.5 w-24" />
-            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-11 w-full rounded-full" />
           </div>
         ))}
-        <Skeleton className="h-10 w-full rounded-lg" />
+        <Skeleton className="h-11 w-full rounded-full" />
       </div>
     </SkeletonPage>
   );
