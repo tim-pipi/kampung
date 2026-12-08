@@ -4,18 +4,26 @@ import { db } from "@/db";
 import { expenses, expenseShares, settlements } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { requireMember } from "@/lib/guard";
+import { sgToday } from "@/lib/recurring";
 import { resolveShares, type SplitConfig, type SplitMethod } from "@/lib/split";
 import {
   notifyHouse,
   renderExpenseMessage,
   renderExpenseDeletedMessage,
   renderSettlementMessage,
+  renderSettlementDeletedMessage,
   describeSplit,
 } from "@/lib/telegram";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 export type FormState = { error?: string } | undefined;
+
+// Today as YYYY-MM-DD in Singapore time (Invariant 8) — Vercel runs UTC.
+function sgDate(): string {
+  const { ym, day } = sgToday();
+  return `${ym}-${String(day).padStart(2, "0")}`;
+}
 
 function parseAmountCents(raw: string): number {
   const n = Number(raw);
@@ -76,7 +84,6 @@ export async function saveExpense(_prev: FormState, formData: FormData): Promise
     if (!description) throw new Error("Enter a description.");
     const amountCents = parseAmountCents(String(formData.get("amount")));
     const category = String(formData.get("category"));
-    const date = String(formData.get("date"));
     const payerMemberId = Number(formData.get("payer"));
     if (!houseMembers.some((m) => m.id === payerMemberId))
       throw new Error("Pick who paid.");
@@ -95,7 +102,6 @@ export async function saveExpense(_prev: FormState, formData: FormData): Promise
           description,
           amountCents,
           category,
-          date,
           payerMemberId,
           splitMethod: config.method,
           splitConfig: config,
@@ -141,7 +147,7 @@ export async function saveExpense(_prev: FormState, formData: FormData): Promise
           description,
           amountCents,
           category,
-          date,
+          date: sgDate(),
           payerMemberId,
           splitMethod: config.method,
           splitConfig: config,
@@ -206,6 +212,32 @@ export async function deleteExpense(formData: FormData) {
   redirect(`/h/${slug}/app`);
 }
 
+// Undo for a mistaken "Mark paid". Hard delete is safe: balances are derived (Invariant 4).
+export async function deleteSettlement(formData: FormData) {
+  const slug = String(formData.get("slug"));
+  const { house, houseMembers } = await requireMember(slug);
+  const id = Number(formData.get("settlementId"));
+  const existing = await db().query.settlements.findFirst({
+    where: and(eq(settlements.id, id), eq(settlements.houseId, house.id)),
+  });
+  await db()
+    .delete(settlements)
+    .where(and(eq(settlements.id, id), eq(settlements.houseId, house.id)));
+  if (existing) {
+    const name = (mid: number) => houseMembers.find((m) => m.id === mid)?.username ?? "?";
+    await notifyHouse(
+      house.id,
+      renderSettlementDeletedMessage({
+        fromName: name(existing.fromMemberId),
+        toName: name(existing.toMemberId),
+        amountCents: existing.amountCents,
+      })
+    );
+  }
+  revalidatePath(`/h/${slug}/app`);
+  redirect(`/h/${slug}/app`);
+}
+
 export async function settleUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const slug = String(formData.get("slug"));
   const { house, me, houseMembers } = await requireMember(slug);
@@ -218,13 +250,12 @@ export async function settleUp(_prev: FormState, formData: FormData): Promise<Fo
     if (!ids.includes(fromMemberId) || !ids.includes(toMemberId))
       throw new Error("Unknown member.");
     const note = String(formData.get("note") ?? "").trim() || null;
-    const date = String(formData.get("date") || new Date().toISOString().slice(0, 10));
     await db().insert(settlements).values({
       houseId: house.id,
       fromMemberId,
       toMemberId,
       amountCents,
-      date,
+      date: sgDate(),
       note,
       createdBy: me.id,
     });
@@ -240,7 +271,7 @@ export async function settleUp(_prev: FormState, formData: FormData): Promise<Fo
     return { error: e instanceof Error ? e.message : "Something went wrong." };
   }
   revalidatePath(`/h/${slug}/app`);
-  return undefined;
+  redirect(`/h/${slug}/app`);
 }
 
 export async function quickSettle(formData: FormData) {
@@ -249,13 +280,21 @@ export async function quickSettle(formData: FormData) {
   const fromMemberId = Number(formData.get("from"));
   const toMemberId = Number(formData.get("to"));
   const amountCents = Number(formData.get("amountCents"));
-  if (fromMemberId !== toMemberId && amountCents > 0) {
+  // Invariant 6: ids come from the form, so only accept members of this house.
+  const ids = houseMembers.map((m) => m.id);
+  if (
+    fromMemberId !== toMemberId &&
+    ids.includes(fromMemberId) &&
+    ids.includes(toMemberId) &&
+    Number.isInteger(amountCents) &&
+    amountCents > 0
+  ) {
     await db().insert(settlements).values({
       houseId: house.id,
       fromMemberId,
       toMemberId,
       amountCents,
-      date: new Date().toISOString().slice(0, 10),
+      date: sgDate(),
       note: "Settled from balances",
       createdBy: me.id,
     });
@@ -269,4 +308,6 @@ export async function quickSettle(formData: FormData) {
     }
   }
   revalidatePath(`/h/${slug}/app`);
+  revalidatePath(`/h/${slug}/app/settle`);
+  revalidatePath(`/h/${slug}/app/balances`);
 }

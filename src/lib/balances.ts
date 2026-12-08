@@ -47,3 +47,21 @@ export function simplify(net: Record<number, number>): Transfer[] {
   }
   return transfers;
 }
+
+export type Position = {
+  kind: "owe" | "owed" | "square";
+  amountCents: number;
+  counterparts: { memberId: number; amountCents: number }[];
+};
+
+// The viewer's own standing: what they owe/are owed and who the simplified
+// transfers say is on the other side.
+export function myPosition(net: Record<number, number>, transfers: Transfer[], meId: number): Position {
+  const n = net[meId] ?? 0;
+  if (n === 0) return { kind: "square", amountCents: 0, counterparts: [] };
+  const owe = n < 0;
+  const counterparts = transfers
+    .filter((t) => (owe ? t.from === meId : t.to === meId))
+    .map((t) => ({ memberId: owe ? t.to : t.from, amountCents: t.amountCents }));
+  return { kind: owe ? "owe" : "owed", amountCents: Math.abs(n), counterparts };
+}

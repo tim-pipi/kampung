@@ -46,6 +46,16 @@
   }
 }
 
+/* Follow the iPhone's Larger Text setting; the layout is rem-based, so it all scales.
+   Gated to iOS (-webkit-touch-callout): macOS Safari maps -apple-system-body to 13px.
+   Font family stays ours because body sets it. */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+    line-height: 1.5;
+  }
+}
+
 body {
   @apply bg-paper text-ink font-body antialiased;
   /* viewport-fit=cover (layout.tsx) lets content reach the home indicator; pad it back. */
@@ -85,21 +95,38 @@ body::before {
   mask-repeat: repeat-x;
 }
 
-input, select, textarea {
-  @apply rounded-lg border border-line bg-surface px-3 py-2 text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
+input:not([type=checkbox]):not([type=radio]), select {
+  @apply rounded-full border border-line bg-surface px-4 py-2.5 text-base font-normal text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
+}
+textarea {
+  @apply rounded-2xl border border-line bg-surface px-4 py-2.5 text-base font-normal text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
 }
 
-.btn {
-  @apply inline-flex items-center justify-center rounded-lg px-4 py-2 font-medium transition duration-100 active:scale-[0.97];
-}
-.btn-primary {
-  @apply btn bg-accent text-onaccent hover:bg-accentdark;
-}
-.btn-ghost {
-  @apply btn border border-line bg-surface text-ink hover:border-accent hover:text-accent;
-}
-.btn-danger {
-  @apply btn text-danger hover:bg-danger/10;
+/* In the components layer so single utilities (shadow-none, px-5, …) override them. */
+@layer components {
+  /* Capsule row, grouped list and field label: shared shapes for the iOS-style screens. */
+  .row {
+    @apply flex items-center gap-3 rounded-[22px] bg-surface px-4 py-3 shadow-card;
+  }
+  .group-list {
+    @apply divide-y divide-line rounded-[22px] bg-surface px-4 shadow-card;
+  }
+  .field-label {
+    @apply px-1 text-[15px] font-semibold;
+  }
+
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2 font-medium transition duration-100 active:scale-[0.97];
+  }
+  .btn-primary {
+    @apply btn bg-accent text-onaccent hover:bg-accentdark;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-surface text-ink hover:border-accent hover:text-accent;
+  }
+  .btn-danger {
+    @apply btn text-danger hover:bg-danger/10;
+  }
 }
 
 /* Reduced motion keeps color/opacity feedback but drops movement: no press

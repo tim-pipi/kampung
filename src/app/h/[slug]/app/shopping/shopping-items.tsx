@@ -1,7 +1,6 @@
 "use client";
 
 import { useOptimistic } from "react";
-import { Card } from "@/components/Card";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buyItem, untickItem, clearBought } from "./actions";
 
@@ -49,13 +48,13 @@ export function ShoppingItems({
           Needed{open.length > 0 ? ` (${open.length})` : ""}
         </h2>
         {open.length === 0 ? (
-          <p className="mt-2 rounded-xl border border-dashed border-line p-6 text-center text-sm text-inkmuted">
+          <p className="mt-2 rounded-[22px] border border-dashed border-line p-6 text-center text-sm text-inkmuted">
             Nothing on the list.
           </p>
         ) : (
           <ul className="mt-2 space-y-2">
             {open.map((item) => (
-              <Card as="li" key={item.id} className="flex items-center gap-3">
+              <li key={item.id} className="row">
                 <form
                   action={async (fd) => {
                     setBought({ id: item.id, bought: true });
@@ -78,7 +77,7 @@ export function ShoppingItems({
                   {item.note && <span className="block text-xs text-inkmuted">{item.note}</span>}
                 </span>
                 <span className="shrink-0 text-xs text-inkmuted">added by {names[item.addedBy] ?? "?"}</span>
-              </Card>
+              </li>
             ))}
           </ul>
         )}
@@ -92,14 +91,14 @@ export function ShoppingItems({
             </h2>
             <form action={clearBought}>
               <input type="hidden" name="slug" value={slug} />
-              <SubmitButton className="btn-ghost px-3 py-1 text-xs" pendingLabel="Clearing…">
+              <SubmitButton className="btn-ghost min-h-11 px-3 py-1 text-xs" pendingLabel="Clearing…">
                 Clear bought
               </SubmitButton>
             </form>
           </div>
           <ul className="mt-2 space-y-2">
             {bought.map((item) => (
-              <Card as="li" key={item.id} muted flat className="flex items-center gap-3">
+              <li key={item.id} className="row border border-line bg-transparent shadow-none">
                 <form
                   action={async (fd) => {
                     setBought({ id: item.id, bought: false });
@@ -126,7 +125,7 @@ export function ShoppingItems({
                 <span className="shrink-0 text-xs text-inkmuted">
                   bought by {names[item.boughtBy ?? -1] ?? "?"}
                 </span>
-              </Card>
+              </li>
             ))}
           </ul>
         </section>

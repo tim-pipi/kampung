@@ -19,8 +19,8 @@ export function MarkPaidForm({ slug, from, to, amountCents }: { slug: string; fr
       <input type="hidden" name="from" value={from} />
       <input type="hidden" name="to" value={to} />
       <input type="hidden" name="amountCents" value={amountCents} />
-      <button type="submit" disabled={paid} className="btn-ghost px-3 py-1 text-sm disabled:border-accent disabled:text-accent">
-        {paid ? "Paid ✓" : "Mark paid"}
+      <button type="submit" disabled={paid} className="btn-primary w-full disabled:opacity-100">
+        {paid ? "Paid ✓" : "Mark as paid"}
       </button>
     </form>
   );

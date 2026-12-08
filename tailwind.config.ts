@@ -15,7 +15,7 @@ export default {
       ),
       fontFamily: {
         display: ["'Space Grotesk'", "system-ui", "sans-serif"],
-        body: ["'Inter'", "system-ui", "sans-serif"],
+        body: ["-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
       },
       // Calendar paging: the new period slides in from the side you moved toward.
       keyframes: {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SheetHeader } from "@/components/SheetHeader";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { houseEvents } from "@/db/schema";
@@ -28,10 +28,7 @@ export default async function EditEvent({
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <Link href={backHref} className="text-sm text-inkmuted hover:underline">
-        ← Back
-      </Link>
-      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">Edit event</h1>
+      <SheetHeader title="Edit event" href={backHref} />
       <EventForm
         slug={params.slug}
         returnToList={fromList}

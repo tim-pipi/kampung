@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SheetHeader } from "@/components/SheetHeader";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { expenses } from "@/db/schema";
@@ -51,11 +51,8 @@ export default async function EditExpense({
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <Link href={`/h/${params.slug}/app`} className="text-sm text-inkmuted hover:underline">
-        ← Back
-      </Link>
-      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">Edit expense</h1>
-      <p className="mt-1 text-xs text-inkmuted">
+      <SheetHeader title="Edit expense" href={`/h/${params.slug}/app`} />
+      <p className="mt-2 text-center text-xs text-inkmuted">
         Added by {houseMembers.find((m) => m.id === expense.createdBy)?.username ?? "?"}
         {editor ? ` · last edited by ${editor.username}` : ""}
       </p>
@@ -68,7 +65,6 @@ export default async function EditExpense({
           description: expense.description,
           amount: expense.amountCents / 100,
           category: expense.category,
-          date: expense.date,
           payer: expense.payerMemberId,
           splitMethod: method,
           values,

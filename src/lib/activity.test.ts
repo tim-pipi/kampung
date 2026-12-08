@@ -3,10 +3,12 @@ import {
   DEFAULT_FEED_QUERY,
   applyFeedQuery,
   buildFeed,
-  addedOnOtherDay,
-  fmtAdded,
+  dayLabel,
   fmtDay,
+  groupByAddedDay,
   parseFeedQuery,
+  sgDayOf,
+  type FeedItem,
   type FeedQuery,
 } from "./activity";
 
@@ -73,10 +75,6 @@ describe("buildFeed sorting", () => {
     expect(keys(buildFeed([backdated, recentDate], [settle]))).toEqual(["e1", "e2", "s1"]);
   });
 
-  it("sorts by expense date desc when asked", () => {
-    expect(keys(buildFeed([backdated, recentDate], [settle], "date"))).toEqual(["e2", "s1", "e1"]);
-  });
-
   it("sorts by amount high to low, then low to high", () => {
     expect(keys(buildFeed([backdated, recentDate], [settle], "amountDesc"))).toEqual(["e2", "s1", "e1"]);
     expect(keys(buildFeed([backdated, recentDate], [settle], "amountAsc"))).toEqual(["e1", "s1", "e2"]);
@@ -141,6 +139,10 @@ describe("parseFeedQuery", () => {
     expect(parsed.type).toBe("all");
   });
 
+  it("falls back to added for the removed 'date' sort", () => {
+    expect(parseFeedQuery({ sort: "date" }).sort).toBe("added");
+  });
+
   it("accepts valid values", () => {
     expect(
       parseFeedQuery({ sort: "amountDesc", type: "expense", memberId: 4, category: "Rent", month: "2026-09" })
@@ -158,20 +160,6 @@ describe("parseFeedQuery", () => {
   });
 });
 
-describe("fmtAdded", () => {
-  it("renders in Singapore time, not UTC", () => {
-    expect(fmtAdded(new Date("2026-09-19T06:32:00Z"))).toBe("19 Sep, 14:32");
-  });
-
-  it("rolls the date over when SGT crosses midnight", () => {
-    expect(fmtAdded(new Date("2026-09-19T16:05:00Z"))).toBe("20 Sep, 00:05");
-  });
-
-  it("zero-pads hours and minutes", () => {
-    expect(fmtAdded(new Date("2026-01-02T01:03:00Z"))).toBe("2 Jan, 09:03");
-  });
-});
-
 describe("fmtDay", () => {
   const now = new Date("2026-10-15T04:00:00Z");
   it("drops the year for the current SGT year", () => {
@@ -186,16 +174,52 @@ describe("fmtDay", () => {
   });
 });
 
-describe("addedOnOtherDay", () => {
-  it("is false when entered on the item's own SGT day", () => {
-    expect(addedOnOtherDay(new Date("2026-10-15T04:00:00Z"), "2026-10-15")).toBe(false);
+const feedExpense = (o: { id: number; createdAt: Date }): FeedItem => ({
+  kind: "expense",
+  date: "2026-12-08",
+  id: o.id,
+  e: { id: o.id, date: "2026-12-08", createdAt: o.createdAt, amountCents: 1000 } as Extract<FeedItem, { kind: "expense" }>["e"],
+});
+const feedSettlement = (o: { id: number; createdAt: Date }): FeedItem => ({
+  kind: "settlement",
+  date: "2026-12-08",
+  id: o.id,
+  s: { id: o.id, date: "2026-12-08", createdAt: o.createdAt, amountCents: 1000 } as Extract<FeedItem, { kind: "settlement" }>["s"],
+});
+
+describe("sgDayOf", () => {
+  it("uses SGT, not UTC", () => {
+    expect(sgDayOf(new Date("2026-12-07T16:30:00Z"))).toBe("2026-12-08"); // 00:30 SGT
   });
-  it("is true for a backdated item", () => {
-    expect(addedOnOtherDay(new Date("2026-10-15T04:00:00Z"), "2026-10-12")).toBe(true);
+});
+
+describe("dayLabel", () => {
+  it("names today and yesterday", () => {
+    expect(dayLabel("2026-12-08", "2026-12-08")).toBe("Today");
+    expect(dayLabel("2026-12-07", "2026-12-08")).toBe("Yesterday");
+    expect(dayLabel("2026-12-01", "2027-01-05")).toBe("Tue, 1 Dec 2026");
   });
-  it("compares in SGT, not UTC", () => {
-    // 16:30 UTC on the 14th is 00:30 on the 15th in Singapore.
-    expect(addedOnOtherDay(new Date("2026-10-14T16:30:00Z"), "2026-10-15")).toBe(false);
-    expect(addedOnOtherDay(new Date("2026-10-14T16:30:00Z"), "2026-10-14")).toBe(true);
+  it("uses weekday, day, month otherwise", () => {
+    expect(dayLabel("2026-12-05", "2026-12-08")).toBe("Sat, 5 Dec");
+  });
+  it("handles yesterday across a year boundary", () => {
+    expect(dayLabel("2025-12-31", "2026-01-01")).toBe("Yesterday");
+  });
+});
+
+describe("groupByAddedDay", () => {
+  it("groups consecutive items by SGT added day, keeping order", () => {
+    const a = feedExpense({ id: 3, createdAt: new Date("2026-12-07T16:30:00Z") }); // 8 Dec SGT
+    const b = feedExpense({ id: 2, createdAt: new Date("2026-12-07T15:00:00Z") }); // 7 Dec 23:00 SGT
+    const c = feedSettlement({ id: 1, createdAt: new Date("2026-12-07T01:00:00Z") }); // 7 Dec SGT
+    expect(groupByAddedDay([a, b, c])).toEqual([
+      { day: "2026-12-08", items: [a] },
+      { day: "2026-12-07", items: [b, c] },
+    ]);
+  });
+  it("does not repeat a heading when a later page continues the same day", () => {
+    const page1 = [feedExpense({ id: 2, createdAt: new Date("2026-12-08T02:00:00Z") })];
+    const page2 = [feedExpense({ id: 1, createdAt: new Date("2026-12-08T01:00:00Z") })];
+    expect(groupByAddedDay([...page1, ...page2])).toHaveLength(1);
   });
 });

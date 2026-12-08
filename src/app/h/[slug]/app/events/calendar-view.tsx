@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { addDays, parseDate, fmtDate } from "@/lib/date-strings";
 import { getCalendarData } from "./actions";
 import type { CalendarData, CalendarViewMode } from "./calendar-data";
@@ -10,10 +12,10 @@ import { CompactCalendar } from "./compact-calendar";
 import { EventList } from "./event-list";
 import { EVENT_CATEGORIES, filterByCategory, type EventCategoryFilter } from "@/lib/event-categories";
 
-const VIEW_OPTIONS: { key: CalendarViewMode; label: string }[] = [
-  { key: "month", label: "Month" },
-  { key: "week", label: "Week" },
-  { key: "list", label: "List" },
+const VIEW_OPTIONS: { value: CalendarViewMode; label: string }[] = [
+  { value: "month", label: "Month" },
+  { value: "week", label: "Week" },
+  { value: "list", label: "List" },
 ];
 
 const FILTER_OPTIONS: EventCategoryFilter[] = ["All", ...EVENT_CATEGORIES];
@@ -102,34 +104,36 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
           {/* Paging doesn't apply to the List view, which shows every event. */}
           {!isList && (
             <>
-              <button type="button" onClick={goPrev} className="btn-ghost h-11 min-w-11 px-3 text-sm" aria-label="Previous">
-                ←
+              <button
+                type="button"
+                onClick={goPrev}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card transition duration-100 active:scale-[0.97]"
+                aria-label="Previous"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               </button>
-              <button type="button" onClick={goToday} className="btn-ghost h-11 px-3 text-sm">
+              <button
+                type="button"
+                onClick={goNext}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card transition duration-100 active:scale-[0.97]"
+                aria-label="Next"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={goToday} className="btn-ghost px-4 text-sm">
                 Today
-              </button>
-              <button type="button" onClick={goNext} className="btn-ghost h-11 min-w-11 px-3 text-sm" aria-label="Next">
-                →
               </button>
             </>
           )}
           <span className="font-display text-lg font-semibold tracking-tight">{title}</span>
         </div>
-        <div className="flex gap-1.5">
-          {VIEW_OPTIONS.map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              onClick={() => reload(v.key, data.anchorDate)}
-              className={`h-11 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
-                data.view === v.key
-                  ? "border-accent bg-accentsoft text-accentdark"
-                  : "border-line bg-surface hover:border-accent"
-              }`}
-            >
-              {v.label}
-            </button>
-          ))}
+        <div className="w-full sm:w-64">
+          <SegmentedControl
+            label="Calendar view"
+            options={VIEW_OPTIONS}
+            value={data.view}
+            onChange={(v) => reload(v, data.anchorDate)}
+          />
         </div>
       </div>
 

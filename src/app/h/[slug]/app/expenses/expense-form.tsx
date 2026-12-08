@@ -1,22 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { SubmitButton } from "@/components/SubmitButton";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { saveExpense, deleteExpense, type FormState } from "../actions";
-import { resolveShares, type SplitConfig, type SplitMethod } from "@/lib/split";
-import { CATEGORIES, fmtSGD } from "@/lib/constants";
+import type { SplitMethod } from "@/lib/split";
+import { SplitEditor } from "../split-editor";
+import { CategoryPicker } from "../category-picker";
+import { AmountInput, TransferForm } from "./transfer-form";
 
 type Member = { id: number; username: string; color: string };
-
-const METHODS: { key: SplitMethod; label: string; hint: string }[] = [
-  { key: "equal", label: "Equally", hint: "Split evenly among selected people" },
-  { key: "exact", label: "Exact", hint: "Enter each person's exact amount (S$)" },
-  { key: "percent", label: "%", hint: "Enter each person's percentage" },
-  { key: "shares", label: "Shares", hint: "Assign share units, e.g. 2 : 1 : 1 : 1" },
-  { key: "adjustment", label: "+/−", hint: "Equal split, then add or subtract S$ per person" },
-];
 
 export function ExpenseForm({
   slug,
@@ -32,236 +26,108 @@ export function ExpenseForm({
     description: string;
     amount: number; // dollars
     category: string;
-    date: string;
     payer: number;
     splitMethod: SplitMethod;
     values: Record<number, number>; // per-member input value in form units
     participants: number[];
   };
 }) {
-  const router = useRouter();
+  const [mode, setMode] = useState<"expense" | "transfer">("expense");
   const [state, formAction] = useFormState<FormState, FormData>(saveExpense, undefined);
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
   const [payer, setPayer] = useState<number>(initial?.payer ?? meId);
-  const [method, setMethod] = useState<SplitMethod>(initial?.splitMethod ?? "equal");
-  const [participants, setParticipants] = useState<number[]>(
-    initial?.participants ?? members.map((m) => m.id)
-  );
-  const [values, setValues] = useState<Record<number, string>>(
-    Object.fromEntries(
-      members.map((m) => [m.id, initial?.values[m.id] != null ? String(initial.values[m.id]) : ""])
-    )
-  );
-
-  const toggle = (id: number) =>
-    setParticipants((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-
-  const preview = useMemo(() => {
-    const cents = Math.round(Number(amount) * 100);
-    if (!isFinite(cents) || cents <= 0) return { error: null, shares: null };
-    try {
-      let config: SplitConfig;
-      const num = (id: number) => Number(values[id] || 0);
-      switch (method) {
-        case "equal":
-          config = { method, participants };
-          break;
-        case "exact":
-          config = {
-            method,
-            amounts: Object.fromEntries(
-              participants.filter((id) => num(id) > 0).map((id) => [id, Math.round(num(id) * 100)])
-            ),
-          };
-          break;
-        case "percent":
-          config = {
-            method,
-            percents: Object.fromEntries(
-              participants.filter((id) => num(id) > 0).map((id) => [id, num(id)])
-            ),
-          };
-          break;
-        case "shares":
-          config = {
-            method,
-            shares: Object.fromEntries(
-              participants.filter((id) => num(id) > 0).map((id) => [id, num(id)])
-            ),
-          };
-          break;
-        case "adjustment":
-          config = {
-            method,
-            participants,
-            adjustments: Object.fromEntries(
-              participants.filter((id) => num(id) !== 0).map((id) => [id, Math.round(num(id) * 100)])
-            ),
-          };
-          break;
-      }
-      return { error: null, shares: resolveShares(cents, config, payer) };
-    } catch (e) {
-      return { error: e instanceof Error ? e.message : "Invalid split", shares: null };
-    }
-  }, [amount, method, participants, values, payer]);
-
-  const showValueInputs = method !== "equal";
-  const unit = method === "percent" ? "%" : method === "shares" ? "shares" : "S$";
 
   return (
-    <form action={formAction} className="mt-6 flex flex-col gap-4">
-      <input type="hidden" name="slug" value={slug} />
-      {initial && <input type="hidden" name="expenseId" value={initial.expenseId} />}
-      <input type="hidden" name="splitMethod" value={method} />
+    <div className="mt-4 flex flex-col gap-2">
+      {!initial && (
+        <SegmentedControl
+          label="Type"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "expense", label: "Expense" },
+            { value: "transfer", label: "Transfer" },
+          ]}
+        />
+      )}
+      {mode === "transfer" ? (
+        <TransferForm slug={slug} members={members} meId={meId} />
+      ) : (
+        <form action={formAction} className="flex flex-col gap-2">
+          <input type="hidden" name="slug" value={slug} />
+          {initial && <input type="hidden" name="expenseId" value={initial.expenseId} />}
 
-      <div className="grid grid-cols-2 gap-3">
-        <label className="col-span-2 flex flex-col gap-1 text-sm font-medium">
-          Description
-          <input
-            name="description"
-            defaultValue={initial?.description}
-            placeholder="e.g. NTUC grocery run"
-            required
-            maxLength={120}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Amount (S$)
-          <input
-            name="amount"
-            type="number"
-            step="0.01"
-            min="0.01"
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Date
-          <input
-            name="date"
-            type="date"
-            defaultValue={initial?.date ?? new Date().toISOString().slice(0, 10)}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Category
-          <select name="category" defaultValue={initial?.category ?? "Groceries"}>
-            {CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Paid by
-          <select name="payer" value={payer} onChange={(e) => setPayer(Number(e.target.value))}>
+          <label htmlFor="e-title" className="field-label mt-2">Title</label>
+          <div className="flex items-center gap-2">
+            <input
+              id="e-title"
+              name="description"
+              defaultValue={initial?.description}
+              placeholder="E.g. NTUC run"
+              required
+              maxLength={120}
+              className="min-w-0 flex-1"
+            />
+            <CategoryPicker defaultValue={initial?.category ?? "Groceries"} />
+          </div>
+
+          <label htmlFor="e-amount" className="field-label mt-2">Amount</label>
+          <AmountInput id="e-amount" value={amount} onChange={setAmount} />
+
+          <label htmlFor="e-payer" className="field-label mt-2">Paid by</label>
+          <select
+            id="e-payer"
+            name="payer"
+            value={payer}
+            onChange={(e) => setPayer(Number(e.target.value))}
+            className="w-full"
+          >
             {members.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.username}
+                {m.id === meId ? `${m.username} (me)` : m.username}
               </option>
             ))}
           </select>
-        </label>
-      </div>
 
-      <fieldset>
-        <legend className="text-sm font-medium">Split</legend>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {METHODS.map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              onClick={() => setMethod(m.key)}
-              className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
-                method === m.key
-                  ? "border-accent bg-accentsoft text-accentdark"
-                  : "border-line bg-surface hover:border-accent"
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-        <p className="mt-1.5 text-xs text-inkmuted">
-          {METHODS.find((m) => m.key === method)?.hint}
-        </p>
+          <div className="mt-2">
+            <SplitEditor
+              members={members}
+              meId={meId}
+              amount={amount}
+              payerId={payer}
+              defaultMethod="equal"
+              initial={
+                initial && {
+                  method: initial.splitMethod,
+                  participants: initial.participants,
+                  values: initial.values,
+                }
+              }
+            />
+          </div>
 
-        <ul className="mt-3 space-y-2">
-          {members.map((m) => {
-            const active = participants.includes(m.id);
-            return (
-              <li key={m.id} className="flex items-center gap-3">
-                <label className="flex min-h-11 w-32 items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    name={`p_${m.id}`}
-                    checked={active}
-                    onChange={() => toggle(m.id)}
-                    className="h-4 w-4 accent-accent"
-                  />
-                  <span className="h-2 w-2 rounded-full" style={{ background: m.color }} />
-                  <span className="truncate">{m.username}</span>
-                </label>
-                {showValueInputs && active && (
-                  <span className="flex items-center gap-1.5 text-sm text-inkmuted">
-                    <input
-                      name={`v_${m.id}`}
-                      type="number"
-                      step={method === "shares" ? "1" : "0.01"}
-                      inputMode="decimal"
-                      value={values[m.id] ?? ""}
-                      onChange={(e) => setValues((v) => ({ ...v, [m.id]: e.target.value }))}
-                      className="w-24 py-1.5"
-                      placeholder={method === "adjustment" ? "±0.00" : "0"}
-                    />
-                    {unit}
-                  </span>
-                )}
-                <span className="tnum ml-auto text-sm font-medium text-inkmuted">
-                  {preview.shares && preview.shares[m.id] != null
-                    ? fmtSGD(preview.shares[m.id])
-                    : active
-                    ? "—"
-                    : ""}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        {preview.error && amount && (
-          <p className="mt-2 text-sm text-danger">{preview.error}</p>
-        )}
-      </fieldset>
+          {state?.error && <p className="px-1 text-sm text-danger">{state.error}</p>}
 
-      {state?.error && <p className="text-sm text-danger">{state.error}</p>}
-
-      <div className="flex items-center gap-3">
-        <SubmitButton className="btn-primary" pendingLabel="Saving…" name="intent" value="save">
-          {initial ? "Save changes" : "Add expense"}
-        </SubmitButton>
-        <button type="button" className="btn-ghost" onClick={() => router.back()}>
-          Cancel
-        </button>
-        {initial && (
-          <SubmitButton
-            formAction={deleteExpense}
-            formNoValidate
-            className="btn-danger ml-auto"
-            pendingLabel="Deleting…"
-            name="intent"
-            value="delete"
-            onClick={(e) => {
-              if (!confirm("Delete this expense? This can't be undone.")) e.preventDefault();
-            }}
-          >
-            Delete
+          <SubmitButton className="btn-primary mt-4 w-full" pendingLabel="Saving…" name="intent" value="save">
+            {initial ? "Save changes" : "Add"}
           </SubmitButton>
-        )}
-      </div>
-    </form>
+          {initial && (
+            <SubmitButton
+              formAction={deleteExpense}
+              formNoValidate
+              className="btn-danger w-full"
+              pendingLabel="Deleting…"
+              name="intent"
+              value="delete"
+              onClick={(e) => {
+                if (!confirm("Delete this expense? This can't be undone.")) e.preventDefault();
+              }}
+            >
+              Delete
+            </SubmitButton>
+          )}
+        </form>
+      )}
+    </div>
   );
 }

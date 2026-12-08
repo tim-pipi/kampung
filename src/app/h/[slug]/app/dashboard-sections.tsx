@@ -1,49 +1,19 @@
-import { cache } from "react";
 import Link from "next/link";
-import { db } from "@/db";
-import { expenses, expenseShares, settlements, houseEvents } from "@/db/schema";
-import { and, eq, gte, desc, inArray } from "drizzle-orm";
-import { computeNet, simplify } from "@/lib/balances";
-import { fmtSGD } from "@/lib/constants";
-import { formatEventDate, formatEventTime } from "@/lib/events";
-import { sgToday } from "@/lib/recurring";
-import { buildFeed } from "@/lib/activity";
-import { ActivityFeed } from "@/components/ActivityFeed";
-import { MarkPaidForm } from "./mark-paid-form";
+import { ChevronRight } from "lucide-react";
+import { loadLedger } from "@/lib/ledger-data";
+import { fetchFeed } from "@/lib/activity-data";
+import { myPosition } from "@/lib/balances";
+import { SETTLEMENT_EMOJI, fmtSGD } from "@/lib/constants";
+import { ACTIVITY_PAGE_SIZE, DEFAULT_FEED_QUERY, sgDayOf } from "@/lib/activity";
+import { HomeFeed } from "./home-feed";
 
-// Async server components the dashboard streams in behind <Suspense>
-// boundaries. Callers must already have run requireMember() — these trust the
+// Async server components Home streams in behind <Suspense> boundaries.
+// Callers must already have run requireMember() — these trust the
 // houseId/members they're handed and only ever query by that houseId.
 
-type Member = { id: number; username: string; color: string; active: number };
+type Member = { id: number; username: string };
 
-const DASHBOARD_FEED_LIMIT = 8;
-
-// Balances and Activity both need the full ledger; cache() dedupes it to a
-// single fetch per request even though the two sections render independently.
-// Shares are selected via a subquery on house expenses so all three queries
-// run in parallel instead of waiting on the expense ids first.
-const loadLedger = cache(async (houseId: number) => {
-  const [exp, setl, shares] = await Promise.all([
-    db().query.expenses.findMany({
-      where: eq(expenses.houseId, houseId),
-      orderBy: [desc(expenses.date), desc(expenses.id)],
-    }),
-    db().query.settlements.findMany({
-      where: eq(settlements.houseId, houseId),
-      orderBy: [desc(settlements.date), desc(settlements.id)],
-    }),
-    db().query.expenseShares.findMany({
-      where: inArray(
-        expenseShares.expenseId,
-        db().select({ id: expenses.id }).from(expenses).where(eq(expenses.houseId, houseId))
-      ),
-    }),
-  ]);
-  return { exp, setl, shares };
-});
-
-export async function BalancesSection({
+export async function PositionSection({
   slug,
   houseId,
   meId,
@@ -54,191 +24,76 @@ export async function BalancesSection({
   meId: number;
   houseMembers: Member[];
 }) {
-  const { exp, setl, shares } = await loadLedger(houseId);
-  const byId = new Map(houseMembers.map((m) => [m.id, m]));
-
-  const sharesByExpense = new Map<number, { memberId: number; shareCents: number }[]>();
-  for (const s of shares) {
-    const list = sharesByExpense.get(s.expenseId) ?? [];
-    list.push({ memberId: s.memberId, shareCents: s.shareCents });
-    sharesByExpense.set(s.expenseId, list);
-  }
-
-  const net = computeNet(
-    exp.map((e) => ({ payerMemberId: e.payerMemberId, shares: sharesByExpense.get(e.id) ?? [] })),
-    setl
-  );
-  const transfers = simplify(net);
-
-  const monthSpend = exp
-    .filter((e) => e.date.slice(0, 7) === new Date().toISOString().slice(0, 7))
-    .reduce((a, e) => a + e.amountCents, 0);
-
-  // Your own position leads: it's the question you open the app with.
-  const myNet = net[meId] ?? 0;
-  const mine = transfers.filter((t) => (myNet < 0 ? t.from === meId : t.to === meId));
-  const counterparts = mine
-    .map((t) => `${byId.get(myNet < 0 ? t.to : t.from)?.username} ${fmtSGD(t.amountCents)}`)
-    .join(" · ");
+  const { net, transfers } = await loadLedger(houseId);
+  const pos = myPosition(net, transfers, meId);
+  const names = pos.counterparts
+    .map((c) => houseMembers.find((m) => m.id === c.memberId)?.username)
+    .join(", ");
 
   return (
-    <>
-      {/* Balances receipt */}
-      <section className="mt-6 rounded-xl bg-surface shadow-card">
-        <div className="px-5 pb-4 pt-5">
-          <p className="text-sm text-inkmuted">
-            {myNet < 0 ? "You owe" : myNet > 0 ? "You're owed" : "Your balance"}
-          </p>
-          <p
-            className={`tnum font-display text-4xl font-bold leading-none tracking-tight ${
-              myNet < 0 ? "text-danger" : myNet > 0 ? "text-accentdark" : ""
-            }`}
-          >
-            {myNet === 0 ? "All square" : fmtSGD(Math.abs(myNet))}
-          </p>
-          {counterparts && (
-            <p className="tnum mt-1.5 text-sm text-inkmuted">
-              {myNet < 0 ? "to" : "from"} {counterparts}
-            </p>
-          )}
-        </div>
-        <div className="flex items-baseline justify-between border-t border-line px-5 pt-4">
-          <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-inkmuted">
-            Balances
-          </h2>
-          <p className="tnum text-xs text-inkmuted">
-            {fmtSGD(monthSpend)} spent this month
-          </p>
-        </div>
-        <ul className="mt-2 divide-y divide-line px-5">
-          {houseMembers
-            .filter((m) => m.active || (net[m.id] ?? 0) !== 0)
-            .map((m) => {
-              const v = net[m.id] ?? 0;
-              return (
-                <li key={m.id} className="flex items-center justify-between py-2.5">
-                  <span className="flex items-center gap-2 font-medium">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ background: m.color, opacity: m.active ? 1 : 0.5 }}
-                    />
-                    <span style={{ opacity: m.active ? 1 : 0.6 }}>{m.username}</span>
-                    {m.id === meId && <span className="text-xs text-inkmuted">(you)</span>}
-                    {!m.active && (
-                      <span className="rounded bg-line px-1.5 py-0.5 text-xs text-inkmuted">
-                        inactive
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className={`tnum font-display font-semibold ${
-                      v > 0 ? "text-accentdark" : v < 0 ? "text-danger" : "text-inkmuted"
-                    }`}
-                  >
-                    {v > 0 ? "+" : ""}
-                    {fmtSGD(v)}
-                  </span>
-                </li>
-              );
-            })}
-        </ul>
-        <div className="receipt-edge h-3 w-full bg-surface" />
-      </section>
-
-      {/* Suggested settlements */}
-      {transfers.length > 0 && (
-        <section className="mt-4 rounded-xl border border-line bg-accentsoft/50 p-4">
-          <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-inkmuted">
-            Settle up
-          </h2>
-          <ul className="mt-2 space-y-2">
-            {transfers.map((t, i) => (
-              <li key={i} className="flex items-center justify-between gap-3">
-                <span className="text-sm">
-                  <strong>{byId.get(t.from)?.username}</strong> pays{" "}
-                  <strong>{byId.get(t.to)?.username}</strong>{" "}
-                  <span className="tnum font-display font-semibold">{fmtSGD(t.amountCents)}</span>
+    <section className="mt-6 space-y-2">
+      <Link
+        href={`/h/${slug}/app/settle`}
+        className="row py-3.5 transition-colors hover:bg-accentsoft/40 active:bg-accentsoft/70"
+      >
+        <span className="text-3xl" aria-hidden="true">
+          {SETTLEMENT_EMOJI}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-semibold">
+            {pos.kind === "square" ? (
+              "All square"
+            ) : (
+              <>
+                {pos.kind === "owe" ? "You owe " : "You're owed "}
+                <span className={`tnum font-display font-bold ${pos.kind === "owe" ? "text-danger" : "text-accentdark"}`}>
+                  {fmtSGD(pos.amountCents)}
                 </span>
-                <MarkPaidForm slug={slug} from={t.from} to={t.to} amountCents={t.amountCents} />
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-inkmuted">
-            Transfer the money outside the app (e.g. PayNow), then mark it paid here.
-          </p>
-        </section>
-      )}
-    </>
-  );
-}
-
-export async function UpcomingSection({ slug, houseId }: { slug: string; houseId: number }) {
-  const { ym, day } = sgToday();
-  const today = `${ym}-${String(day).padStart(2, "0")}`;
-  const upcomingEvents = await db().query.houseEvents.findMany({
-    where: and(eq(houseEvents.houseId, houseId), eq(houseEvents.active, 1), gte(houseEvents.nextDate, today)),
-    orderBy: (t, { asc }) => [asc(t.nextDate)],
-    limit: 3,
-  });
-  if (upcomingEvents.length === 0) return null;
-
-  return (
-    <section className="mt-4 rounded-xl border border-line p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-inkmuted">
-          Upcoming
-        </h2>
-        <Link
-          href={`/h/${slug}/app/events`}
-          className="text-xs text-accent underline-offset-2 hover:underline"
-        >
-          Calendar →
-        </Link>
-      </div>
-      <ul className="mt-2 space-y-1.5">
-        {upcomingEvents.map((e) => (
-          <li key={e.id} className="flex items-center justify-between text-sm">
-            <span>{e.title}</span>
-            <span className="tnum text-inkmuted">
-              {formatEventDate(e.nextDate)}
-              {formatEventTime(e.startTime, e.endTime) && ` · ${formatEventTime(e.startTime, e.endTime)}`}
+              </>
+            )}
+          </span>
+          {names && (
+            <span className="block truncate text-sm text-inkmuted">
+              {pos.kind === "owe" ? "To" : "From"} {names} · tap to settle
             </span>
-          </li>
-        ))}
-      </ul>
+          )}
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-inkmuted" aria-hidden="true" />
+      </Link>
+      <Link
+        href={`/h/${slug}/app/balances`}
+        className="row min-h-11 justify-center font-semibold text-accentdark transition-colors hover:bg-accentsoft/40 active:bg-accentsoft/70"
+      >
+        See everyone&apos;s balances
+      </Link>
     </section>
   );
 }
 
-export async function ActivitySection({
+export async function FeedSection({
   slug,
   houseId,
+  meId,
   houseMembers,
 }: {
   slug: string;
   houseId: number;
+  meId: number;
   houseMembers: Member[];
 }) {
-  const { exp, setl } = await loadLedger(houseId);
-  const byId = new Map(houseMembers.map((m) => [m.id, m]));
-  const feed = buildFeed(exp, setl);
+  const feed = await fetchFeed(houseId, DEFAULT_FEED_QUERY);
+  // Month filter options come from the unfiltered history, newest first.
+  const months = Array.from(new Set(feed.map((i) => i.date.slice(0, 7)))).sort().reverse();
 
   return (
-    <section className="mt-6">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-inkmuted">
-          Activity
-        </h2>
-        {feed.length > DASHBOARD_FEED_LIMIT && (
-          <Link
-            href={`/h/${slug}/app/activity`}
-            className="text-xs text-accent underline-offset-2 hover:underline"
-          >
-            See all →
-          </Link>
-        )}
-      </div>
-      <ActivityFeed slug={slug} feed={feed.slice(0, DASHBOARD_FEED_LIMIT)} byId={byId} />
-    </section>
+    <HomeFeed
+      slug={slug}
+      initialItems={feed.slice(0, ACTIVITY_PAGE_SIZE)}
+      initialHasMore={feed.length > ACTIVITY_PAGE_SIZE}
+      byId={Object.fromEntries(houseMembers.map((m) => [m.id, { username: m.username }]))}
+      meId={meId}
+      months={months}
+      todayYmd={sgDayOf(new Date())}
+    />
   );
 }

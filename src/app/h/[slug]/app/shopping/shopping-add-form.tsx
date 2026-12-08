@@ -32,7 +32,7 @@ export function ShoppingAddForm({ slug }: { slug: string }) {
         maxLength={120}
         className="flex-1"
       />
-      <SubmitButton className="btn-primary shrink-0" pendingLabel="Adding…">
+      <SubmitButton className="btn-primary shrink-0 px-6" pendingLabel="Adding…">
         Add
       </SubmitButton>
       {state?.error && <p className="text-sm text-danger sm:basis-full">{state.error}</p>}

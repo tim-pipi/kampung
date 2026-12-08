@@ -25,7 +25,8 @@ export function LoginForm({
               key={m.username}
               type="button"
               onClick={() => setUsername(m.username)}
-              className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+              aria-pressed={username === m.username}
+              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
                 username === m.username
                   ? "border-accent bg-accentsoft text-accentdark"
                   : "border-line bg-surface text-ink hover:border-accent"
@@ -41,7 +42,7 @@ export function LoginForm({
           ))}
         </div>
       )}
-      <label htmlFor="username" className="mt-2 text-sm font-medium">
+      <label htmlFor="username" className="field-label mt-2">
         Username
       </label>
       <input
@@ -54,7 +55,7 @@ export function LoginForm({
         maxLength={30}
         autoComplete="username"
       />
-      <label htmlFor="password" className="text-sm font-medium">
+      <label htmlFor="password" className="field-label">
         Password <span className="font-normal text-inkmuted">(optional)</span>
       </label>
       <input
@@ -65,7 +66,7 @@ export function LoginForm({
         autoComplete="current-password"
       />
       {state?.error && <p className="text-sm text-danger">{state.error}</p>}
-      <SubmitButton className="btn-primary mt-2" pendingLabel="Entering…">
+      <SubmitButton className="btn-primary mt-2 w-full" pendingLabel="Entering…">
         Enter house
       </SubmitButton>
     </form>

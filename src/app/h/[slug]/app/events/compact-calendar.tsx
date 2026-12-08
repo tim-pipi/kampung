@@ -22,7 +22,7 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
 
   return (
     <div>
-      <div className="rounded-xl bg-surface p-2 shadow-card">
+      <div className="rounded-[22px] bg-surface p-2 shadow-card">
         <div className="grid grid-cols-7 text-center text-xs font-medium text-inkmuted">
           {WEEKDAY_LABELS.map((l, i) => (
             <div key={i} className="py-1">
@@ -35,6 +35,7 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
             const day = Number(date.split("-")[2]);
             const isToday = date === data.todayDate;
             const isSelected = date === selected;
+            const count = data.occurrencesByDate[date]?.length ?? 0;
             const dots = (data.occurrencesByDate[date] ?? []).slice(0, 3);
             return (
               <button
@@ -42,7 +43,7 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
                 type="button"
                 onClick={() => setSelected(date)}
                 aria-pressed={isSelected}
-                aria-label={`${fmtDay(date)}, ${data.occurrencesByDate[date]?.length ?? 0} events`}
+                aria-label={`${fmtDay(date)}, ${count} ${count === 1 ? "event" : "events"}`}
                 className="flex h-12 flex-col items-center justify-center gap-1 rounded-lg transition active:scale-95"
               >
                 <span
@@ -55,7 +56,7 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
                       ? "font-semibold text-accent"
                       : inMonth(date)
                       ? "text-ink"
-                      : "text-inkmuted/50"
+                      : "font-light text-inkmuted"
                   }`}
                 >
                   {day}
@@ -83,7 +84,7 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
         </Link>
       </div>
       {events.length === 0 ? (
-        <p className="mt-2 rounded-xl border border-dashed border-line p-5 text-center text-sm text-inkmuted">
+        <p className="mt-2 rounded-[22px] border border-dashed border-line p-5 text-center text-sm text-inkmuted">
           Nothing on this day.
         </p>
       ) : (
@@ -92,14 +93,12 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
             <li key={occ.id}>
               <Link
                 href={`/h/${slug}/app/events/${occ.id}`}
-                className={`flex gap-3 rounded-xl border-l-4 bg-surface p-3.5 shadow-card transition active:bg-accentsoft/60 ${
-                  !occ.active ? "opacity-60" : ""
-                }`}
-                style={{ borderLeftColor: occ.color }}
+                className="row transition active:scale-[0.98]"
               >
+                <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: occ.color }} aria-hidden="true" />
                 <span className="tnum w-20 shrink-0 text-sm text-inkmuted">{occ.timeLabel ?? "All day"}</span>
                 <span className="min-w-0">
-                  <span className="block font-medium">{occ.title}</span>
+                  <span className="block font-medium">{occ.title}{!occ.active ? " (paused)" : ""}</span>
                   {occ.note && <span className="block text-xs text-inkmuted">{occ.note}</span>}
                 </span>
               </Link>

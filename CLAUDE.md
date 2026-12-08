@@ -90,34 +90,44 @@ A full PRD exists (v1.0, approved) — summary of its resolved decisions:
   follow-up: a rotating chore roster with Telegram ✅ Done buttons (one-line
   messages), likely built on the Chores category.
 - **Bottom navigation (persistent tab bar)** replaced the dashboard's "Go to"
-  tile grid with a 5-tab bar (Home/Shopping/Calendar/Activity/More) that
-  stays visible across every browse/list page (hidden on create/edit forms).
-  Recurring bills, Members, and Telegram — the destinations that don't fit
-  the primary bar — moved to a new `/app/more` landing page. **Known
+  tile grid with a floating tab bar (now Home/Shopping/Calendar/More — see the
+  reference redesign below) that stays visible across every browse/list page
+  (hidden on create/edit forms). Recurring bills, Members, and Telegram — the
+  destinations that don't fit the primary bar — live on `/app/more`. **Known
   trade-off:** the old dashboard grid's Shopping tile showed an open-item
-  count badge; the new Shopping tab has no equivalent badge, so that
-  glanceable "don't double-buy" signal is gone until you open the Shopping
-  tab. Accepted deliberately rather than plumbing a count into the nav bar
-  (would require crossing the server/client boundary non-trivially) — revisit
-  if the household finds this a real gap in practice.
-- **Activity sort + filters** (the `/activity` page and dashboard preview).
-  The feed now defaults to **recently added** (`created_at` desc) instead of
-  the user-entered expense `date`, so a backdated expense surfaces when it's
-  entered; the dashboard's 8-item preview follows the same default. The
-  Activity page has a sort control (Recently added / Expense date / Amount
-  high→low / Amount low→high) and AND-combined filters: type
-  (All/Expenses/Settlements), person, category, month. **Person = payer for
-  expenses, from/to for settlements** — deliberately *not* "has a share",
-  which would need `expense_shares` loaded into the feed; revisit if the
-  house wants "involved in". Category is expenses-only, so it hides
-  settlements (and is disabled in a settlements-only view). Month matches the
-  item's own `date`, not `created_at`. A row shows an "added 19 Sep, 14:32"
-  stamp (SGT) only when it was entered on a different SGT day than its own
-  date (`addedOnOtherDay`) — that's the case where the default order would
-  otherwise look wrong; same-day stamps were just noise.
-  Filter state is client-side only, not persisted in the URL. No schema
-  change. This covers the feed-filter part of M5; monthly summary and CSV
-  export are still open.
+  count badge; the Shopping tab has no equivalent badge, so that glanceable
+  "don't double-buy" signal is gone until you open the Shopping tab. Accepted
+  deliberately — revisit if the household finds this a real gap.
+- **Reference-app redesign** (branch `apple-design-polish`; spec
+  `docs/superpowers/specs/2026-12-08-reference-redesign-design.md`, mockups in
+  `.../2026-12-08-mockups/`). Capsule rows, grouped lists, pill fields,
+  segmented controls and ✕ sheet headers across the whole app.
+  - **Home = money only:** a "Your position" card (You owe / You're owed / All
+    square) → **Settle up**, a "See everyone's balances" row → **Balances**,
+    then the full history grouped by day, and a floating "+ Add expense"
+    capsule. Upcoming events, the inline settle list, the balances receipt and
+    the "spent this month" line are gone from Home.
+  - **Activity tab removed; history lives on Home.** The old sort/filter
+    controls (type, person, category, month; sorts Recently added / Amount
+    high→low / Amount low→high) sit behind a filter button on Home.
+    `/activity` just redirects to Home. **Person = payer for expenses,
+    from/to for settlements** (deliberately not "has a share"). Month matches
+    the item's own `date`. Filter state is client-side only. While any filter
+    (not sort) is on, the filter circle gets an accent fill + dot (aria-label
+    "Filter and sort, filters on"), and with the panel closed a "Filtered ·
+    Clear" row sits above the list (Clear keeps the sort). Expense rows read
+    "Paid by tim (me)" for the current member. Home groups by
+    the SGT day the item was *added* (`created_at`): Today, Yesterday, then
+    "Fri, 5 Dec".
+  - **One date per expense = the SGT entry day; no backdating.** There is no
+    date field on Add/Edit expense or Transfer; a new expense's `date` is set
+    server-side (`sgDate()`), and editing never changes it. The "Expense date"
+    sort and the "added …" stamp were removed. The `date` column stays (month
+    filter, digest, recurring posts).
+  - **Settle up (`/settle`) and Balances (`/balances`) are routes**, not
+    modals. Add expense has an Expense | Transfer segmented control; Transfer
+    records a settlement via `settleUp`.
+  - Body font is the system stack; Inter was dropped.
 - **Renamed "Housemate Ledger" → "Kampung"** (bare wordmark, no tagline). The
   app had outgrown a money-only name — it carries shopping, calendar and
   activity as well as the ledger — so the name deliberately describes the
@@ -160,7 +170,7 @@ A full PRD exists (v1.0, approved) — summary of its resolved decisions:
 - **Vercel Hobby** hosting; **Vercel Cron** (daily) for recurring bills. Hobby
   plan allows daily crons — that constraint shaped the design (one daily
   catch-up run rather than precise per-template scheduling).
-- Fonts (Space Grotesk display / Inter body) load via a Google Fonts `<link>`
+- Fonts: Space Grotesk (display/amounts) loads via a Google Fonts `<link>`
   in `layout.tsx`, NOT `next/font` — next/font downloads at build time, which
   fails in sandboxed/offline builds. A build-time warning about
   fonts.googleapis.com minification is harmless; browsers load fonts at runtime.
@@ -173,7 +183,7 @@ src/
                       settlements, recurring_templates, shopping_items, house_events
   db/index.ts         lazy db() singleton — see "Invariants"
   lib/split.ts        SplitConfig type + resolveShares() — the money math
-  lib/balances.ts     computeNet() + simplify() (greedy debt simplification)
+  lib/balances.ts     computeNet() + simplify() + myPosition() (greedy debt simplification)
   lib/session.ts      create/get/clear signed session cookie
   lib/guard.ts        requireMember(slug) — auth gate for every app page/action
   lib/recurring.ts    sgToday(), sgIsSunday(), daysInMonth(), postTemplate(), runDueTemplates()
@@ -197,15 +207,19 @@ src/
                       components (unlike lib/events.ts)
   lib/activity.ts     FeedItem/FeedQuery types, buildFeed(exp, setl, sort),
                       applyFeedQuery() (AND filters + sort), parseFeedQuery()
-                      (coerces untrusted client input, never throws), fmtAdded()
-                      (SGT "19 Sep, 14:32" from numeric parts so server/browser
-                      hydrate identically). Pure, no DB — unit-tested in
-                      activity.test.ts
+                      (coerces untrusted client input, never throws),
+                      sgDayOf()/dayLabel()/groupByAddedDay() (Home's SGT
+                      day grouping: Today / Yesterday / "Fri, 5 Dec"). Pure,
+                      no DB — unit-tested in activity.test.ts
   lib/activity-data.ts fetchFeed(houseId, query) — the one place that loads a
                       house's expenses+settlements and derives the feed; shared
-                      by activity/page.tsx and loadMoreActivity. Server-only
+                      by Home's server render and loadMoreActivity. Server-only
                       (imports db), which is why it isn't in lib/activity.ts
-  lib/constants.ts    categories, member color palette, fmtSGD()
+  lib/ledger-data.ts  loadLedger() — one cache()'d fetch of a house's expenses,
+                      shares and settlements → net + simplified transfers;
+                      used by Home's PositionSection, Settle up and Balances
+  lib/constants.ts    categories + categoryEmoji()/CATEGORY_EMOJI/
+                      SETTLEMENT_EMOJI, member color palette, fmtSGD()
   components/KampungArt.tsx  hand-authored decorative SVG: KampungSkyline (attap
                       roofs → coconut palm → HDB slabs, used bottom-pinned on the
                       landing + house-login pages) and KampungMark ("Happy Roofs"
@@ -214,36 +228,43 @@ src/
                       web icons and usage rules live in brand/, see brand/README.md). Colors via fill-accent/
                       fill-accentsoft/fill-paper tokens, never literal hex; all
                       exports aria-hidden (purely decorative, zero client JS)
+  components/SheetHeader.tsx  ✕ (or back) circle + centred title for create/edit
+                      pages; its Link uses `replace` so swiping back can't
+                      reopen a closed sheet; components/SegmentedControl.tsx — generic
+                      one-of-many pill control (aria-pressed); NavTile.tsx is a
+                      group-list row (label + subline + chevron) used by More
   app/page.tsx        landing: create house
   app/actions.ts      createHouse (nanoid 12-char slug, ambiguous chars excluded)
   app/h/[slug]/       login page + loginOrJoin/logout actions
   app/h/[slug]/app/layout.tsx  shared layout rendering the persistent bottom nav
-                      (components/BottomNav.tsx: Home/Shopping/Calendar/Activity/More,
-                      lucide-react icons) on an exact-path allowlist of 8 browse/list
+                      (components/BottomNav.tsx: Home/Shopping/Calendar/More,
+                      lucide-react icons) on an exact-path allowlist of 7 browse/list
                       routes — hidden on every create/edit form page
-  app/h/[slug]/app/   dashboard (balances receipt, settle suggestions, most-recent-8
-                      activity feed with a "See all" link to activity/)
-    actions.ts        saveExpense / deleteExpense / settleUp / quickSettle
-                      (create-expense, settleUp, quickSettle also notifyHouse())
-    activity/         full expense+settlement history with sort/filter controls
-                      and "Load more" pagination (activity-feed-list.tsx,
-                      client) in lib/activity.ts's ACTIVITY_PAGE_SIZE (20)
-                      increments via loadMoreActivity(slug, offset, query).
-                      The same action serves "Load more" (offset = items
-                      shown) and a sort/filter change (offset 0, replaces the
-                      list); the query is re-validated by parseFeedQuery on
-                      every call. It re-fetches all house expenses/settlements,
-                      filters, sorts and slices by offset each call rather than
-                      a DB-level cursor (cheap at household scale, same "fetch
-                      everything, derive in memory" approach as balances,
-                      Invariant 4; avoids cursor logic across two unioned
-                      tables with user-selectable order). The client discards
-                      responses for a superseded query (request counter ref).
-                      Reuses lib/activity.ts's buildFeed() and
-                      components/ActivityFeed.tsx, the same feed merge/render
-                      the dashboard uses for its capped preview, so the two
-                      never drift out of sync
-    expenses/         expense-form.tsx (client, live preview) + new/edit pages
+  app/h/[slug]/app/   Home: page.tsx + home-shell.tsx (client: top bar, filter
+                      button, panel open state + FiltersContext) + home-feed.tsx
+                      (client: owns the sort/filter query and reports "filters
+                      active" up via the context; day-grouped history, "Load
+                      more" deduped by kind-id) + dashboard-sections.tsx (PositionSection,
+                      FeedSection, streamed behind Suspense) + feed-actions.ts
+                      (loadMoreActivity — serves "Load more" and sort/filter
+                      changes; re-fetches everything and slices by offset, same
+                      "derive in memory" approach as Invariant 4; the query is
+                      re-validated by parseFeedQuery on every call)
+    settle/           Settle up route (your transfers first, then Others)
+    balances/         Balances route (one row per member, a `.receipt-edge` strip
+                      as a sibling under the list, then a Settle up row)
+    split-editor.tsx  SplitEditor — split method menu + member list + live
+                      shares; shared by expense-form and recurring-form
+    category-picker.tsx  emoji circle that picks the category
+    actions.ts        saveExpense / deleteExpense / settleUp / quickSettle /
+                      deleteSettlement (every one of them also notifyHouse())
+    settlements/[id]/ settlement detail (SheetHeader back to Home, 22px card) +
+                      Delete (confirm()) — the undo for a mistaken one-tap
+                      "Mark paid"; no edit, delete and re-record
+    activity/         redirect to Home (old bookmarks)
+    expenses/         expense-form.tsx (client; Expense | Transfer control) +
+                      transfer-form.tsx (settlement via settleUp, also exports
+                      AmountInput) + new/edit pages
     recurring/        template list/new/edit + saveTemplate/deleteTemplate/postNow
                       (postTemplate in lib/recurring.ts also notifyHouse())
     telegram/         link/unlink UI — generateLinkCode/disconnectTelegram actions
@@ -252,9 +273,9 @@ src/
     shopping/         list/add/tick UI — addItem/buyItem/untickItem/clearBought actions
                       (addItem, buyItem also notifyHouse())
     more/             landing page for Recurring/Members/Telegram — the 3
-                      destinations that don't fit the primary 5-tab nav bar,
-                      reusing components/NavTile.tsx in the same grid pattern
-                      the dashboard used to render before this moved here
+                      destinations that don't fit the primary 4-tab nav bar,
+                      as one group-list of components/NavTile.tsx rows, then
+                      the "Signed in as" row
     events/           Month/Week/List calendar UI (calendar-view.tsx client shell
                       with the category filter, month-grid.tsx, week-grid.tsx,
                       event-list.tsx) + new/edit form (event-form.tsx,
@@ -362,8 +383,9 @@ vercel.json           crons: "5 16 * * *" (00:05 SGT, bills) and "0 11 * * *" (1
   navigation to it blocks on the full render. Pages with data beyond
   `requireMember` await the guard first (Invariant 6), render their header,
   then stream the data section behind `<Suspense>` with a matching skeleton.
-  The dashboard's sections live in `dashboard-sections.tsx` and share one
-  `cache()`'d ledger fetch. No `loading.tsx` on `/h/[slug]` (login) on
+  Home's sections live in `dashboard-sections.tsx`: PositionSection reads the
+  `cache()`'d `loadLedger()`, FeedSection fetches the feed separately via
+  `fetchFeed()`. No `loading.tsx` on `/h/[slug]` (login) on
   purpose: it redirects logged-in users to `/app`, and streaming a fallback
   first would turn that fast HTTP redirect into a slower client-side one.
 - UI tokens are CSS variables (RGB channels) in `globals.css`, exposed as
@@ -373,11 +395,11 @@ vercel.json           crons: "5 16 * * *" (00:05 SGT, bills) and "0 11 * * *" (1
   `text-onaccent` (never `text-white`) on `bg-accent`. The only literal white
   is text on member-color avatars (member colors don't change per theme). `.tnum` class for any number
   column (tabular numerals). `fmtSGD()` for all money display.
-- `expense-form.tsx` and `recurring-form.tsx` are near-duplicates by choice —
-  they were kept separate rather than abstracted because their divergence
-  (date vs day-of-month, active flag, delete semantics) made a shared component
-  more complex than two files. Feel free to unify only if it genuinely reduces
-  code.
+- `expense-form.tsx` and `recurring-form.tsx` share `SplitEditor`
+  (`split-editor.tsx`) for the split method/members/live-preview; the rest of
+  each form stays separate (day-of-month, active flag, delete semantics, the
+  Expense | Transfer control). Create/edit pages use `SheetHeader` (✕) and have
+  no Cancel button; one-of-many choices use `SegmentedControl`.
 - Member colors assigned round-robin from `MEMBER_COLORS` at join time.
 - **Touch feel:** every tappable element gets an `active:` press state (`.btn`
   has `active:scale-[0.97]`); hover styles only apply on hover-capable devices
@@ -387,7 +409,7 @@ vercel.json           crons: "5 16 * * *" (00:05 SGT, bills) and "0 11 * * *" (1
   High-frequency toggles (shopping tick, Mark paid) are optimistic via
   `useOptimistic`, so they don't wait on a possibly-cold Supabase.
 - `PageHeader` shows a back link only on drill-down pages; tab roots
-  (Shopping/Calendar/Activity/More) omit `backHref` — the bottom nav is the
+  (Shopping/Calendar/More) omit `backHref` — the bottom nav is the
   way out. Pages under More link back to `/more`, not the dashboard. Log out
   lives on More (the dashboard avatar links there).
 - **Reduced motion/transparency:** `globals.css` neutralizes press scaling and
@@ -439,19 +461,24 @@ new file in `drizzle/` → run `db:migrate` against prod → deploy.
   reference them, so `/h/[slug]/app/members` only supports soft-delete via
   the `active` flag (`toggleMemberActive`). Deactivated members are hidden
   from new expenses but their history and balances remain.
-- vitest is set up (`npm run test`) but so far only `lib/activity.ts` and
-  `lib/event-categories.ts` have tests; nothing runs them in CI yet. Split/balance math
+- vitest is set up (`npm run test`); tests so far: `activity.test.ts`,
+  `event-categories.test.ts`, `balances.test.ts` (`myPosition` only) and
+  `constants.test.ts` (`categoryEmoji`). Nothing runs them in CI yet. Split/balance math
   was verified with ad-hoc tsx scripts. **Good next task: turn those into real
   vitest tests for `lib/split.ts`, `lib/balances.ts`, `lib/recurring.ts`** —
   they're pure functions and the highest-stakes code in the app. Use
   `vitest.config.mts` (not `.ts`): the package is CommonJS, and a `.ts` config
   with ESM syntax makes Vite print a loader warning.
-- The dashboard's "this month" spend total compares against
-  `new Date().toISOString()` (UTC month), not SGT — it can be wrong for a few
-  hours around month boundaries. Not fixed yet; violates Invariant 8's spirit.
+- "Today" (new expense `date` via `sgDate()`, settlement dates, Home's
+  Today/Yesterday day headings via `sgDayOf()`) all use SGT. Client components must not import `sgToday()`
+  (lib/recurring.ts imports db).
+- `globals.css` sets `font: -apple-system-body` on iOS only, so the whole
+  rem-based layout follows the iPhone's Larger Text setting (default 17px, not
+  16px). Gated by `-webkit-touch-callout` because macOS Safari maps it to 13px.
 - `quickSettle` (the "Mark paid" button) records settlement dated today with a
-  fixed note; the fuller `settleUp` action exists for arbitrary settlements but
-  has no dedicated UI yet — dashboard suggestions cover the common case.
+  fixed note. It validates silently (both ids in the house, from ≠ to, amount
+  a positive integer) and does nothing on bad input — no error UI; arbitrary settlements go through `settleUp`, which the Transfer tab
+  of Add expense now drives.
 
 ## Roadmap (agreed with owner)
 

@@ -1,0 +1,88 @@
+<style>
+  .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+  .col{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:300px}
+  .col p{color:#9AAAB3;font-size:12px;text-align:center;margin:0}
+  .ph{width:280px;border-radius:34px;background:#121A1F;color:#E6ECEF;padding:16px 14px 20px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-size:13px;min-height:560px;box-shadow:0 0 0 6px #2a3338;position:relative}
+  .bar{display:flex;align-items:center;margin-bottom:12px}
+  .x{width:32px;height:32px;border-radius:50%;background:#1B252C;display:flex;align-items:center;justify-content:center}
+  .bar b{flex:1;text-align:center;margin-right:32px;font-size:15px}
+  .seg{display:flex;background:#1B252C;border-radius:999px;padding:3px;margin-bottom:12px}
+  .seg span{flex:1;text-align:center;padding:6px 0;border-radius:999px;color:#9AAAB3}
+  .seg .on{background:#2E3B44;color:#E6ECEF;font-weight:600}
+  .lbl{font-weight:600;margin:10px 4px 5px;display:flex;justify-content:space-between}
+  .lbl span{font-weight:400;color:#9AAAB3}
+  .f{background:#1B252C;border-radius:999px;padding:10px 14px;color:#9AAAB3;display:flex;justify-content:space-between}
+  .f.v{color:#E6ECEF}
+  .r{display:flex;gap:6px}
+  .ic{width:38px;height:38px;border-radius:50%;background:#1B252C;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+  .list{background:#1B252C;border-radius:20px;padding:2px 12px}
+  .li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #2E3B44}
+  .li:last-child{border:0}
+  .ck{width:18px;height:18px;border-radius:50%;background:#3BB39E;color:#0B1A17;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .li .n{flex:1}.li b{font-weight:600}
+  .btn{background:#3BB39E;color:#0B1A17;border-radius:999px;padding:12px;text-align:center;font-weight:700;margin-top:14px}
+  .center{text-align:center}
+  .pill{display:inline-block;background:#E88076;color:#1a0d0b;border-radius:999px;padding:3px 12px;font-weight:700;font-size:18px;margin-top:4px}
+  .card{background:#1B252C;border-radius:22px;padding:12px;margin-top:8px;text-align:center}
+  .card .who small{color:#9AAAB3}
+  .card .a{font-size:18px;font-weight:700;margin:4px 0 8px}
+  .mp{background:#3BB39E;color:#0B1A17;border-radius:999px;padding:7px;font-weight:700}
+  .hd{font-weight:700;margin:14px 4px 0}
+  .row{display:flex;align-items:center;gap:10px;background:#1B252C;border-radius:22px;padding:9px 12px;margin-top:6px}
+  .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:12px}
+  .neg{color:#E88076;font-weight:700}.pos{color:#3BB39E;font-weight:700}
+</style>
+
+<h2>The three money screens</h2>
+<p class="subtitle">Same treatment as Home B. Tell me what feels off in any of them.</p>
+
+<div class="wrap">
+  <div class="col">
+    <div class="ph">
+      <div class="bar"><div class="x">✕</div><b>Add expense</b></div>
+      <div class="seg"><span class="on">Expense</span><span>Transfer</span></div>
+      <div class="lbl">Title</div>
+      <div class="r"><div class="f" style="flex:1">E.g. NTUC run</div><div class="ic">🛒</div></div>
+      <div class="lbl">Amount</div>
+      <div class="f">S$ 0.00</div>
+      <div class="r">
+        <div style="flex:1"><div class="lbl">Paid by</div><div class="f v">tim (me) <span>⌃⌄</span></div></div>
+        <div style="flex:1"><div class="lbl">When</div><div class="f v">8 Dec <span>⌃⌄</span></div></div>
+      </div>
+      <div class="lbl">Split <span>Equally ⌃⌄</span></div>
+      <div class="list">
+        <div class="li"><span class="ck">✓</span><span class="n">raychel</span><b>$0.00</b></div>
+        <div class="li"><span class="ck">✓</span><span class="n">sel</span><b>$0.00</b></div>
+        <div class="li"><span class="ck">✓</span><span class="n">tim (me)</span><b>$0.00</b></div>
+        <div class="li"><span class="ck">✓</span><span class="n">zh</span><b>$0.00</b></div>
+      </div>
+      <div class="btn">Add</div>
+    </div>
+    <p><b>Add expense.</b> The emoji circle picks the category (🛒 Groceries, 💡 Utilities…). “Equally ⌃⌄” is a menu for the 5 split methods; non-equal methods show an input per person. Transfer = record a payment to someone.</p>
+  </div>
+
+  <div class="col">
+    <div class="ph">
+      <div class="bar"><div class="x">✕</div><b>Settle up</b></div>
+      <div class="center">You owe<br><span class="pill">$19.48</span></div>
+      <div class="card"><div class="who"><b>tim (me)</b> <small>pays</small> <b>zh</b></div><div class="a">$19.48</div><div class="mp">Mark as paid</div></div>
+      <div class="hd">Others</div>
+      <div class="card"><div class="who"><b>raychel</b> <small>pays</small> <b>sel</b></div><div class="a">$35.81</div><div class="mp">Mark as paid</div></div>
+      <div class="card"><div class="who"><b>thanh</b> <small>pays</small> <b>sel</b></div><div class="a">$21.38</div><div class="mp">Mark as paid</div></div>
+    </div>
+    <p><b>Settle up</b> (from the “You owe” card). Your own debt first, then everyone else's. Pay by PayNow outside the app, then Mark as paid.</p>
+  </div>
+
+  <div class="col">
+    <div class="ph">
+      <div class="bar"><div class="x">‹</div><b>Balances</b></div>
+      <div class="row"><div class="av" style="background:#8E6CC2">R</div><span style="flex:1">raychel</span><span class="neg">−$35.81</span></div>
+      <div class="row"><div class="av" style="background:#4C8BD4">S</div><span style="flex:1">sel</span><span class="pos">+$57.19</span></div>
+      <div class="row"><div class="av" style="background:#D49A3C">T</div><span style="flex:1">thanh</span><span class="neg">−$32.58</span></div>
+      <div class="row"><div class="av" style="background:#E07A5F">T</div><span style="flex:1"><b>tim</b><br><small style="color:#9AAAB3">Me</small></span><span class="neg">−$19.48</span></div>
+      <div class="row"><div class="av" style="background:#3BB39E">Z</div><span style="flex:1">zh</span><span class="pos">+$30.69</span></div>
+      <div class="card" style="color:#62CDBA;font-weight:600">Settle up</div>
+    </div>
+    <p><b>Everyone's balances</b> (from “See everyone's balances”). Member-colour avatars, signed amounts, a shortcut to Settle up.</p>
+  </div>
+</div>

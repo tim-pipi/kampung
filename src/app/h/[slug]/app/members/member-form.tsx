@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { SubmitButton } from "@/components/SubmitButton";
 import { saveMember, type FormState } from "./actions";
 import { MEMBER_COLORS } from "@/lib/constants";
@@ -15,22 +14,21 @@ type Member = {
 };
 
 export function MemberForm({ slug, member }: { slug: string; member: Member }) {
-  const router = useRouter();
   const [state, formAction] = useFormState<FormState, FormData>(saveMember, undefined);
   const [selectedColor, setSelectedColor] = useState(member.color);
 
   return (
-    <form action={formAction} className="mt-6 flex flex-col gap-4">
+    <form action={formAction} className="mt-6 flex flex-col gap-2">
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="memberId" value={member.id} />
 
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="field-label flex flex-col gap-2">
         Username
         <input name="username" defaultValue={member.username} maxLength={30} required />
       </label>
 
-      <fieldset>
-        <legend className="text-sm font-medium">Color</legend>
+      <fieldset className="mt-2">
+        <legend className="field-label">Color</legend>
         <div className="mt-2 flex flex-wrap gap-3">
           {MEMBER_COLORS.map((c) => (
             <label key={c} className="cursor-pointer">
@@ -55,7 +53,7 @@ export function MemberForm({ slug, member }: { slug: string; member: Member }) {
         </div>
       </fieldset>
 
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="field-label flex flex-col gap-2">
         New password
         <input
           name="password"
@@ -68,22 +66,17 @@ export function MemberForm({ slug, member }: { slug: string; member: Member }) {
       </label>
 
       {member.passwordHash && (
-        <label className="flex items-center gap-2 text-sm font-medium">
-          <input type="checkbox" name="clearPassword" className="h-4 w-4 accent-accent" />
+        <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-medium">
+          <input type="checkbox" name="clearPassword" className="h-5 w-5 accent-accent" />
           Remove password (allow login without a password)
         </label>
       )}
 
       {state?.error && <p className="text-sm text-danger">{state.error}</p>}
 
-      <div className="flex items-center gap-3">
-        <SubmitButton className="btn-primary" pendingLabel="Saving…">
-          Save changes
-        </SubmitButton>
-        <button type="button" className="btn-ghost" onClick={() => router.back()}>
-          Cancel
-        </button>
-      </div>
+      <SubmitButton className="btn-primary mt-4 w-full" pendingLabel="Saving…">
+        Save changes
+      </SubmitButton>
     </form>
   );
 }

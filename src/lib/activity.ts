@@ -1,6 +1,7 @@
+import { addDays, parseDate } from "@/lib/date-strings";
 import type { expenses, settlements } from "@/db/schema";
 
-// Shared by activity/page.tsx's initial server render and the loadMoreActivity
+// Shared by Home's initial server render and the loadMoreActivity
 // action's subsequent "Load more" fetches, so both slice the merged feed in
 // the same increments.
 export const ACTIVITY_PAGE_SIZE = 20;
@@ -12,7 +13,7 @@ export type FeedItem =
   | { kind: "expense"; date: string; id: number; e: ExpenseRow }
   | { kind: "settlement"; date: string; id: number; s: SettlementRow };
 
-export const FEED_SORTS = ["added", "date", "amountDesc", "amountAsc"] as const;
+export const FEED_SORTS = ["added", "amountDesc", "amountAsc"] as const;
 export type FeedSort = (typeof FEED_SORTS)[number];
 
 export const FEED_TYPES = ["all", "expense", "settlement"] as const;
@@ -29,8 +30,8 @@ export type FeedQuery = {
   month: string | null;
 };
 
-// "Recently added" (created_at) is the default: a backdated expense should
-// surface when it's entered, not sink to wherever its date puts it.
+// "Recently added" (created_at) is the default; every item has one date, the
+// day it was entered.
 export const DEFAULT_FEED_QUERY: FeedQuery = {
   sort: "added",
   type: "all",
@@ -46,14 +47,13 @@ const byAdded = (a: FeedItem, b: FeedItem) => addedAt(b) - addedAt(a) || b.id - 
 
 const COMPARATORS: Record<FeedSort, (a: FeedItem, b: FeedItem) => number> = {
   added: byAdded,
-  date: (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id),
   amountDesc: (a, b) => amountOf(b) - amountOf(a) || byAdded(a, b),
   amountAsc: (a, b) => amountOf(a) - amountOf(b) || byAdded(a, b),
 };
 
-// Merges expenses + settlements into one feed. Shared by the dashboard (which
-// only shows the most recent slice) and the full /activity page, so the
-// merge/sort order never drifts between the two.
+// Merges expenses + settlements into one feed. Called only via fetchFeed()
+// (lib/activity-data.ts), which serves both Home's first page and "Load more",
+// so the merge/sort order is the same for both.
 export function buildFeed(
   exp: ExpenseRow[],
   setl: SettlementRow[],
@@ -85,23 +85,6 @@ export function applyFeedQuery(items: FeedItem[], query: FeedQuery): FeedItem[] 
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const SGT_PARTS = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Singapore",
-  day: "numeric",
-  month: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-// "19 Sep, 14:32" in Singapore time (Invariant 8). Built from numeric parts
-// rather than toLocaleString so server and browser render identical text —
-// month-name spelling varies between ICU builds and would break hydration.
-export function fmtAdded(d: Date): string {
-  const p = Object.fromEntries(SGT_PARTS.formatToParts(d).map((x) => [x.type, x.value]));
-  return `${Number(p.day)} ${MONTHS[Number(p.month) - 1]}, ${p.hour}:${p.minute}`;
-}
-
 const SGT_YEAR = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Singapore", year: "numeric" });
 const SGT_YMD = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Singapore",
@@ -110,12 +93,37 @@ const SGT_YMD = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
 });
 
-// The "added" stamp only earns its line when it says something the row's date
-// doesn't: the item was entered (SGT) on a different day than its own date,
-// e.g. a backdated expense surfacing at the top of the recently-added feed.
-export function addedOnOtherDay(createdAt: Date, ymd: string): boolean {
-  const p = Object.fromEntries(SGT_YMD.formatToParts(createdAt).map((x) => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}` !== ymd;
+// "YYYY-MM-DD" of an instant in Singapore time (Invariant 8).
+export const sgDayOf = (d: Date): string => {
+  const p = Object.fromEntries(SGT_YMD.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+};
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// "Today" / "Yesterday" / "Fri, 5 Dec" (+ year when not todayYmd's). Hand-built,
+// not toLocaleString, so server and browser hydrate identically.
+export function dayLabel(ymd: string, todayYmd: string): string {
+  if (ymd === todayYmd) return "Today";
+  if (ymd === addDays(todayYmd, -1)) return "Yesterday";
+  const { y, m, d } = parseDate(ymd);
+  const wd = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const base = `${wd}, ${d} ${MONTHS[m - 1]}`;
+  return y === parseDate(todayYmd).y ? base : `${base} ${y}`;
+}
+
+export type FeedDay = { day: string; items: FeedItem[] };
+
+// Consecutive grouping by SGT added day, preserving input order.
+export function groupByAddedDay(items: FeedItem[]): FeedDay[] {
+  const days: FeedDay[] = [];
+  for (const i of items) {
+    const day = sgDayOf(i.kind === "expense" ? i.e.createdAt : i.s.createdAt);
+    const last = days[days.length - 1];
+    if (last?.day === day) last.items.push(i);
+    else days.push({ day, items: [i] });
+  }
+  return days;
 }
 
 // "14 Oct" for a stored YYYY-MM-DD date; the year is added only when it isn't

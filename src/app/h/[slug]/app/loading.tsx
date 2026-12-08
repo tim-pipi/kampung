@@ -1,21 +1,19 @@
-import { BalancesSkeleton, DashboardActivitySkeleton, Skeleton, SkeletonPage } from "@/components/Skeleton";
+import { HomeFeedSkeleton, PositionSkeleton, Skeleton, SkeletonPage } from "@/components/Skeleton";
 import { KampungMark } from "@/components/KampungArt";
 
-export default function DashboardLoading() {
+export default function HomeLoading() {
   return (
-    <SkeletonPage className="mx-auto max-w-2xl px-4 pb-36 pt-6 sm:px-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <p className="flex items-center gap-1.5 font-display text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-            <KampungMark className="h-3.5 w-3.5" />
-            Kampung
-          </p>
-          <Skeleton className="mt-1 h-7 w-44" />
-        </div>
-        <Skeleton className="h-8 w-8 rounded-full" />
+    <SkeletonPage className="mx-auto max-w-xl px-4 pb-40 pt-6 sm:px-6">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-11 w-11 rounded-full" />
+        <Skeleton className="h-9 w-9 rounded-full" />
+      </div>
+      <header className="mt-1 flex flex-col items-center">
+        <KampungMark className="h-9 w-9" />
+        <Skeleton className="mt-2 h-7 w-44" />
       </header>
-      <BalancesSkeleton />
-      <DashboardActivitySkeleton />
+      <PositionSkeleton />
+      <HomeFeedSkeleton />
     </SkeletonPage>
   );
 }

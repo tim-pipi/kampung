@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SheetHeader } from "@/components/SheetHeader";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { recurringTemplates } from "@/db/schema";
@@ -50,10 +50,7 @@ export default async function EditTemplate({
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <Link href={`/h/${params.slug}/app/recurring`} className="text-sm text-inkmuted hover:underline">
-        ← Back
-      </Link>
-      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">Edit recurring bill</h1>
+      <SheetHeader title="Edit recurring bill" href={`/h/${params.slug}/app/recurring`} />
       <RecurringForm
         slug={params.slug}
         meId={me.id}
