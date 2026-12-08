@@ -303,4 +303,6 @@ export async function quickSettle(formData: FormData) {
     }
   }
   revalidatePath(`/h/${slug}/app`);
+  revalidatePath(`/h/${slug}/app/settle`);
+  revalidatePath(`/h/${slug}/app/balances`);
 }
