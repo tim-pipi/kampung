@@ -54,7 +54,7 @@ export async function PositionSection({
           </span>
           {names && (
             <span className="block truncate text-sm text-inkmuted">
-              {pos.kind === "owe" ? "To" : "From"} {names}
+              {pos.kind === "owe" ? "To" : "From"} {names} · tap to settle
             </span>
           )}
         </span>
