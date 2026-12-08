@@ -1,0 +1,79 @@
+<style>
+  .ph{width:300px;margin:0 auto;border-radius:36px;background:#121A1F;color:#E6ECEF;padding:18px 14px 90px;position:relative;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-size:13px;min-height:600px;box-shadow:0 0 0 6px #2a3338}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .circ{width:34px;height:34px;border-radius:50%;background:#1B252C;display:flex;align-items:center;justify-content:center;font-weight:600}
+  .name{text-align:center;margin:6px 0 10px}
+  .name .em{font-size:30px}
+  .name h4{margin:2px 0 0;font-size:19px;font-weight:700}
+  .seg{display:flex;background:#1B252C;border-radius:999px;padding:3px;margin-bottom:12px}
+  .seg span{flex:1;text-align:center;padding:6px 0;border-radius:999px;color:#9AAAB3}
+  .seg .on{background:#2E3B44;color:#E6ECEF;font-weight:600}
+  .stats{display:flex;justify-content:space-around;text-align:center;margin-bottom:8px}
+  .stats small{color:#9AAAB3;display:block}
+  .stats b{font-size:15px}
+  .hd{font-weight:700;font-size:14px;margin:10px 4px 6px}
+  .row{display:flex;align-items:center;gap:10px;background:#1B252C;border-radius:22px;padding:10px 14px;margin-bottom:6px}
+  .row .ic{font-size:20px}
+  .row .t{flex:1}
+  .row .t small{display:block;color:#9AAAB3}
+  .row .amt{font-weight:700}
+  .hero{display:flex;align-items:center;gap:10px;background:#1B252C;border-radius:24px;padding:14px;margin-bottom:8px}
+  .hero b{font-size:16px}
+  .neg{color:#E88076;font-weight:700}.pos{color:#3BB39E;font-weight:700}
+  .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600}
+  .fab{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;background:rgba(46,59,68,.85);backdrop-filter:blur(10px);border-radius:999px;padding:10px 20px;font-weight:600;white-space:nowrap;border:1px solid #3a4852}
+  .tabs{position:absolute;left:14px;right:14px;bottom:14px;background:rgba(27,37,44,.9);border:1px solid #2E3B44;border-radius:999px;display:flex;justify-content:space-around;padding:8px 4px;font-size:10px;color:#9AAAB3}
+  .tabs .on{color:#62CDBA;font-weight:600}
+  .link{background:#1B252C;border-radius:22px;padding:11px;text-align:center;color:#62CDBA;font-weight:600;margin-bottom:8px}
+</style>
+
+<h2>How should Home be organised?</h2>
+<p class="subtitle">Kampung's teal palette, the reference's shapes. Shown in dark mode to compare with your screenshots; light mode gets the same layout. Click the one closer to what you want.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px;background:#0b1013">
+      <div class="ph">
+        <div class="top"><div class="circ">⋯</div><div class="circ" style="background:#E07A5F;color:#fff">T</div></div>
+        <div class="name"><div class="em">🏠</div><h4>Tampines 4B</h4></div>
+        <div class="seg"><span class="on">Expenses</span><span>Balances</span></div>
+        <div class="stats"><div><small>My share this month</small><b>$412.30</b></div><div><small>House total</small><b>$1,820.00</b></div></div>
+        <div class="hd">Today</div>
+        <div class="row"><span class="ic">🛒</span><span class="t">NTUC grocery run<small>Paid by <b>sel</b></small></span><span class="amt">$86.40</span></div>
+        <div class="hd">Yesterday</div>
+        <div class="row"><span class="ic">💡</span><span class="t">SP utilities<small>Paid by <b>tim (me)</b></small></span><span class="amt">$142.10</span></div>
+        <div class="row"><span class="ic">🍜</span><span class="t">Hokkien mee<small>Paid by <b>zh</b></small></span><span class="amt">$12.60</span></div>
+        <div class="fab">＋ Add expense</div>
+        <div class="tabs"><span class="on">● Home</span><span>Shopping</span><span>Calendar</span><span>Activity</span><span>More</span></div>
+      </div>
+      <p style="text-align:center;color:#9AAAB3;font-size:12px;margin:10px 0 0">Balances tab → “You owe $19.48 to zh ›” card + everyone's balances</p>
+    </div>
+    <div class="card-body">
+      <h3>A · Two views, like the reference</h3>
+      <p>Expenses and Balances behind a toggle. Each view does one job. Settling up opens from the “You owe” card on the Balances side.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px;background:#0b1013">
+      <div class="ph">
+        <div class="top"><div class="circ">⋯</div><div class="circ" style="background:#E07A5F;color:#fff">T</div></div>
+        <div class="name"><div class="em">🏠</div><h4>Tampines 4B</h4></div>
+        <div class="hero"><span style="font-size:26px">💸</span><span style="flex:1"><b>You owe <span class="neg">$19.48</span></b><br><small style="color:#9AAAB3">To zh · tap to settle</small></span><span>›</span></div>
+        <div class="link">See everyone's balances</div>
+        <div class="hd">Today</div>
+        <div class="row"><span class="ic">🛒</span><span class="t">NTUC grocery run<small>Paid by <b>sel</b></small></span><span class="amt">$86.40</span></div>
+        <div class="hd">Yesterday</div>
+        <div class="row"><span class="ic">💡</span><span class="t">SP utilities<small>Paid by <b>tim (me)</b></small></span><span class="amt">$142.10</span></div>
+        <div class="row"><span class="ic">🍜</span><span class="t">Hokkien mee<small>Paid by <b>zh</b></small></span><span class="amt">$12.60</span></div>
+        <div class="fab">＋ Add expense</div>
+        <div class="tabs"><span class="on">● Home</span><span>Shopping</span><span>Calendar</span><span>Activity</span><span>More</span></div>
+      </div>
+      <p style="text-align:center;color:#9AAAB3;font-size:12px;margin:10px 0 0">One screen: your position on top, expenses below</p>
+    </div>
+    <div class="card-body">
+      <h3>B · One screen, your balance on top</h3>
+      <p>No toggle. Your “You owe / You're owed” card sits above the expense list. Tap it to settle; everyone's balances sit one tap away.</p>
+    </div>
+  </div>
+</div>
