@@ -46,7 +46,7 @@ export default async function MembersPage({ params }: { params: { slug: string }
                   <input type="hidden" name="slug" value={params.slug} />
                   <input type="hidden" name="memberId" value={m.id} />
                   <SubmitButton
-                    className="btn-ghost px-3 py-1.5 text-sm"
+                    className="btn-ghost min-h-11 px-3 py-1.5 text-sm"
                     pendingLabel={m.active ? "Deactivating…" : "Reactivating…"}
                   >
                     {m.active ? "Deactivate" : "Reactivate"}
@@ -55,7 +55,7 @@ export default async function MembersPage({ params }: { params: { slug: string }
               )}
               <Link
                 href={`/h/${params.slug}/app/members/${m.id}`}
-                className="btn-ghost px-3 py-1.5 text-sm"
+                className="btn-ghost min-h-11 px-3 py-1.5 text-sm"
               >
                 Edit
               </Link>

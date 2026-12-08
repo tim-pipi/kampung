@@ -147,7 +147,8 @@ export function EventForm({
                   if (day) setMonthlyDay(day);
                 }
               }}
-              className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+              aria-pressed={freq === f.key}
+              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
                 freq === f.key
                   ? "border-accent bg-accentsoft text-accentdark"
                   : "border-line bg-surface hover:border-accent"

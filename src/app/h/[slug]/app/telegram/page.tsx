@@ -20,7 +20,7 @@ export default async function TelegramPage({ params }: { params: { slug: string 
           </p>
           <form action={disconnectTelegram} className="mt-3">
             <input type="hidden" name="slug" value={params.slug} />
-            <SubmitButton className="btn-ghost px-3 py-1.5 text-sm" pendingLabel="Disconnecting…">
+            <SubmitButton className="btn-ghost min-h-11 px-3 py-1.5 text-sm" pendingLabel="Disconnecting…">
               Disconnect
             </SubmitButton>
           </form>
@@ -38,7 +38,7 @@ export default async function TelegramPage({ params }: { params: { slug: string 
           )}
           <form action={generateLinkCode} className="mt-3">
             <input type="hidden" name="slug" value={params.slug} />
-            <SubmitButton className="btn-ghost px-3 py-1.5 text-sm" pendingLabel="Generating…">
+            <SubmitButton className="btn-ghost min-h-11 px-3 py-1.5 text-sm" pendingLabel="Generating…">
               {house.telegramLinkCode ? "Generate new code" : "Connect Telegram"}
             </SubmitButton>
           </form>

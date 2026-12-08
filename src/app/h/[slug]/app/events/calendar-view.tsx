@@ -92,6 +92,7 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
               key={v.key}
               type="button"
               onClick={() => reload(v.key, data.anchorDate)}
+              aria-pressed={data.view === v.key}
               className={`h-11 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
                 data.view === v.key
                   ? "border-accent bg-accentsoft text-accentdark"

@@ -35,8 +35,12 @@ export function BottomNav({ slug }: { slug: string }) {
   if (rel === null || !VISIBLE_PATHS.has(rel)) return null;
 
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 material border-t border-line bg-surface/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto flex h-16 max-w-2xl items-stretch justify-around px-2">
+    // Floating capsule (iOS 26 style): inset from the screen edges, glass only on this functional layer.
+    <nav
+      aria-label="Main"
+      className="material fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md rounded-full border border-line/50 bg-surface/70 p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.12)] backdrop-blur-2xl backdrop-saturate-150"
+    >
+      <div className="flex h-[52px] items-stretch">
         {TABS.map((tab) => {
           const active = tab.isActive(rel);
           const Icon = tab.icon;
@@ -45,11 +49,11 @@ export function BottomNav({ slug }: { slug: string }) {
               key={tab.key}
               href={`${base}${tab.relHref}`}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition active:scale-95 ${
-                active ? "text-accent" : "text-inkmuted hover:text-accent"
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition active:scale-95 ${
+                active ? "bg-accent/10 text-accentdark" : "text-inkmuted hover:text-ink"
               }`}
             >
-              <Icon className="h-5 w-5" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
+              <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
               {tab.label}
             </Link>
           );

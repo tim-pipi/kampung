@@ -36,14 +36,18 @@ export function ActivityFeed({
                   {item.e.category} · {fmtDay(item.e.date)} · paid by {byId.get(item.e.payerMemberId)?.username}
                 </span>
                 {addedOnOtherDay(item.e.createdAt, item.e.date) && (
-                  <span className="block text-xs text-inkmuted/80">added {fmtAdded(item.e.createdAt)}</span>
+                  <span className="block text-xs text-inkmuted">added {fmtAdded(item.e.createdAt)}</span>
                 )}
               </span>
               <span className="tnum font-display font-semibold">{fmtSGD(item.e.amountCents)}</span>
             </Link>
           </li>
         ) : (
-          <li key={`s${item.id}`} className="flex items-center justify-between rounded-xl border border-line p-3.5">
+          <li key={`s${item.id}`}>
+            <Link
+              href={`/h/${slug}/app/settlements/${item.id}`}
+              className="flex items-center justify-between rounded-xl border border-line p-3.5 transition-colors hover:bg-accentsoft/40 active:bg-accentsoft/70"
+            >
             <span>
               <span className="block text-sm">
                 {byId.get(item.s.fromMemberId)?.username} settled {byId.get(item.s.toMemberId)?.username}
@@ -53,10 +57,11 @@ export function ActivityFeed({
                 {item.s.note ? ` · ${item.s.note}` : ""}
               </span>
               {addedOnOtherDay(item.s.createdAt, item.s.date) && (
-                <span className="block text-xs text-inkmuted/80">added {fmtAdded(item.s.createdAt)}</span>
+                <span className="block text-xs text-inkmuted">added {fmtAdded(item.s.createdAt)}</span>
               )}
             </span>
             <span className="tnum font-display font-semibold text-inkmuted">{fmtSGD(item.s.amountCents)}</span>
+            </Link>
           </li>
         )
       )}

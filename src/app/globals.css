@@ -46,6 +46,16 @@
   }
 }
 
+/* Follow the iPhone's Larger Text setting; the layout is rem-based, so it all scales.
+   Gated to iOS (-webkit-touch-callout): macOS Safari maps -apple-system-body to 13px.
+   Font family stays ours because body sets it. */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+    line-height: 1.5;
+  }
+}
+
 body {
   @apply bg-paper text-ink font-body antialiased;
   /* viewport-fit=cover (layout.tsx) lets content reach the home indicator; pad it back. */
@@ -86,7 +96,7 @@ body::before {
 }
 
 input, select, textarea {
-  @apply rounded-lg border border-line bg-surface px-3 py-2 text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
+  @apply rounded-lg border border-line bg-surface px-3 py-2 text-base font-normal text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
 }
 
 .btn {

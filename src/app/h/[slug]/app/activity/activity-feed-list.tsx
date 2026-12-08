@@ -177,7 +177,7 @@ export function ActivityFeedList({
         <button
           type="button"
           onClick={() => changeQuery({ ...DEFAULT_FEED_QUERY, sort: query.sort })}
-          className="mt-2 text-xs text-accent underline"
+          className="inline-flex min-h-11 items-center text-xs text-accent underline"
         >
           Clear filters
         </button>

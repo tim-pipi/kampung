@@ -17,7 +17,7 @@ export function PageHeader({
   return (
     <div>
       {backHref && (
-        <Link href={backHref} className="mb-2 inline-block text-sm text-inkmuted hover:underline">
+        <Link href={backHref} className="-mt-3 mb-0 inline-flex min-h-11 items-center text-sm text-inkmuted hover:underline">
           {backLabel}
         </Link>
       )}

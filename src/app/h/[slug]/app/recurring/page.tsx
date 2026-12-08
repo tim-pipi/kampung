@@ -100,7 +100,7 @@ async function TemplateList({
               <form action={postNow}>
                 <input type="hidden" name="slug" value={slug} />
                 <input type="hidden" name="templateId" value={t.id} />
-                <SubmitButton className="btn-ghost px-3 py-1 text-xs" pendingLabel="Posting…">
+                <SubmitButton className="btn-ghost min-h-11 px-3 py-1 text-xs" pendingLabel="Posting…">
                   Post {ym} now
                 </SubmitButton>
               </form>

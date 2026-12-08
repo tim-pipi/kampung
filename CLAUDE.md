@@ -208,8 +208,10 @@ src/
                       routes — hidden on every create/edit form page
   app/h/[slug]/app/   dashboard (balances receipt, settle suggestions, most-recent-8
                       activity feed with a "See all" link to activity/)
-    actions.ts        saveExpense / deleteExpense / settleUp / quickSettle
-                      (create-expense, settleUp, quickSettle also notifyHouse())
+    actions.ts        saveExpense / deleteExpense / settleUp / quickSettle /
+                      deleteSettlement (every one of them also notifyHouse())
+    settlements/[id]/ settlement detail + Delete (confirm()) — the undo for a
+                      mistaken one-tap "Mark paid"; no edit, delete and re-record
     activity/         full expense+settlement history with sort/filter controls
                       and "Load more" pagination (activity-feed-list.tsx,
                       client) in lib/activity.ts's ACTIVITY_PAGE_SIZE (20)
@@ -430,9 +432,13 @@ new file in `drizzle/` → run `db:migrate` against prod → deploy.
   they're pure functions and the highest-stakes code in the app. Use
   `vitest.config.mts` (not `.ts`): the package is CommonJS, and a `.ts` config
   with ESM syntax makes Vite print a loader warning.
-- The dashboard's "this month" spend total compares against
-  `new Date().toISOString()` (UTC month), not SGT — it can be wrong for a few
-  hours around month boundaries. Not fixed yet; violates Invariant 8's spirit.
+- "Today" defaults (expense form date, settlement dates, dashboard month
+  spend) all use SGT. The expense form is a client component, so it uses an
+  inline `Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Singapore" })` instead
+  of `sgToday()` (lib/recurring.ts imports db).
+- `globals.css` sets `font: -apple-system-body` on iOS only, so the whole
+  rem-based layout follows the iPhone's Larger Text setting (default 17px, not
+  16px). Gated by `-webkit-touch-callout` because macOS Safari maps it to 13px.
 - `quickSettle` (the "Mark paid" button) records settlement dated today with a
   fixed note; the fuller `settleUp` action exists for arbitrary settlements but
   has no dedicated UI yet — dashboard suggestions cover the common case.

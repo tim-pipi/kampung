@@ -144,7 +144,7 @@ export function ExpenseForm({
           <input
             name="date"
             type="date"
-            defaultValue={initial?.date ?? new Date().toISOString().slice(0, 10)}
+            defaultValue={initial?.date ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Singapore" }).format(new Date())}
             required
           />
         </label>
@@ -176,7 +176,8 @@ export function ExpenseForm({
               key={m.key}
               type="button"
               onClick={() => setMethod(m.key)}
-              className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+              aria-pressed={method === m.key}
+              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
                 method === m.key
                   ? "border-accent bg-accentsoft text-accentdark"
                   : "border-line bg-surface hover:border-accent"

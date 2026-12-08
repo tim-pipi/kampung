@@ -37,7 +37,7 @@ export default async function More({ params }: { params: { slug: string } }) {
         </span>
         <form action={logout}>
           <input type="hidden" name="slug" value={params.slug} />
-          <SubmitButton className="btn-ghost px-3 py-1.5 text-sm" pendingLabel="Logging out…">
+          <SubmitButton className="btn-ghost min-h-11 px-3 py-1.5 text-sm" pendingLabel="Logging out…">
             Log out
           </SubmitButton>
         </form>

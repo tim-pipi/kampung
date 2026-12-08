@@ -4,18 +4,26 @@ import { db } from "@/db";
 import { expenses, expenseShares, settlements } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { requireMember } from "@/lib/guard";
+import { sgToday } from "@/lib/recurring";
 import { resolveShares, type SplitConfig, type SplitMethod } from "@/lib/split";
 import {
   notifyHouse,
   renderExpenseMessage,
   renderExpenseDeletedMessage,
   renderSettlementMessage,
+  renderSettlementDeletedMessage,
   describeSplit,
 } from "@/lib/telegram";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 export type FormState = { error?: string } | undefined;
+
+// Today as YYYY-MM-DD in Singapore time (Invariant 8) — Vercel runs UTC.
+function sgDate(): string {
+  const { ym, day } = sgToday();
+  return `${ym}-${String(day).padStart(2, "0")}`;
+}
 
 function parseAmountCents(raw: string): number {
   const n = Number(raw);
@@ -206,6 +214,32 @@ export async function deleteExpense(formData: FormData) {
   redirect(`/h/${slug}/app`);
 }
 
+// Undo for a mistaken "Mark paid". Hard delete is safe: balances are derived (Invariant 4).
+export async function deleteSettlement(formData: FormData) {
+  const slug = String(formData.get("slug"));
+  const { house, houseMembers } = await requireMember(slug);
+  const id = Number(formData.get("settlementId"));
+  const existing = await db().query.settlements.findFirst({
+    where: and(eq(settlements.id, id), eq(settlements.houseId, house.id)),
+  });
+  await db()
+    .delete(settlements)
+    .where(and(eq(settlements.id, id), eq(settlements.houseId, house.id)));
+  if (existing) {
+    const name = (mid: number) => houseMembers.find((m) => m.id === mid)?.username ?? "?";
+    await notifyHouse(
+      house.id,
+      renderSettlementDeletedMessage({
+        fromName: name(existing.fromMemberId),
+        toName: name(existing.toMemberId),
+        amountCents: existing.amountCents,
+      })
+    );
+  }
+  revalidatePath(`/h/${slug}/app`);
+  redirect(`/h/${slug}/app`);
+}
+
 export async function settleUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const slug = String(formData.get("slug"));
   const { house, me, houseMembers } = await requireMember(slug);
@@ -218,7 +252,7 @@ export async function settleUp(_prev: FormState, formData: FormData): Promise<Fo
     if (!ids.includes(fromMemberId) || !ids.includes(toMemberId))
       throw new Error("Unknown member.");
     const note = String(formData.get("note") ?? "").trim() || null;
-    const date = String(formData.get("date") || new Date().toISOString().slice(0, 10));
+    const date = String(formData.get("date") || sgDate());
     await db().insert(settlements).values({
       houseId: house.id,
       fromMemberId,
@@ -255,7 +289,7 @@ export async function quickSettle(formData: FormData) {
       fromMemberId,
       toMemberId,
       amountCents,
-      date: new Date().toISOString().slice(0, 10),
+      date: sgDate(),
       note: "Settled from balances",
       createdBy: me.id,
     });

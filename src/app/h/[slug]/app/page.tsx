@@ -54,7 +54,7 @@ export default async function Dashboard({ params }: { params: { slug: string } }
       {/* Add expense FAB — 5rem clears the 64px bottom nav bar (h-16) with a margin, plus the home-indicator inset */}
       <Link
         href={`/h/${params.slug}/app/expenses/new`}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-6 rounded-full bg-accent px-5 py-3 font-display font-semibold text-onaccent shadow-card transition duration-100 hover:bg-accentdark active:scale-95"
+        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-6 rounded-full bg-accent px-5 py-3 font-display font-semibold text-onaccent shadow-card transition duration-100 hover:bg-accentdark active:scale-95"
       >
         + Add expense
       </Link>

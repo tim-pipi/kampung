@@ -93,6 +93,14 @@ export function renderSettlementMessage(opts: {
   return `💸 ${escapeHtml(opts.fromName)} paid ${escapeHtml(opts.toName)} ${fmtSGD(opts.amountCents)} — settled`;
 }
 
+export function renderSettlementDeletedMessage(opts: {
+  fromName: string;
+  toName: string;
+  amountCents: number;
+}): string {
+  return `🗑️ Settlement ${escapeHtml(opts.fromName)} → ${escapeHtml(opts.toName)} ${fmtSGD(opts.amountCents)} deleted`;
+}
+
 export function renderShoppingAddedMessage(opts: {
   name: string;
   note: string | null;

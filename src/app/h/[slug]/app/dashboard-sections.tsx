@@ -71,7 +71,7 @@ export async function BalancesSection({
   const transfers = simplify(net);
 
   const monthSpend = exp
-    .filter((e) => e.date.slice(0, 7) === new Date().toISOString().slice(0, 7))
+    .filter((e) => e.date.slice(0, 7) === sgToday().ym)
     .reduce((a, e) => a + e.amountCents, 0);
 
   // Your own position leads: it's the question you open the app with.
@@ -190,7 +190,7 @@ export async function UpcomingSection({ slug, houseId }: { slug: string; houseId
         </h2>
         <Link
           href={`/h/${slug}/app/events`}
-          className="text-xs text-accent underline-offset-2 hover:underline"
+          className="-my-3 inline-flex min-h-11 items-center text-xs text-accent underline-offset-2 hover:underline"
         >
           Calendar →
         </Link>
@@ -232,7 +232,7 @@ export async function ActivitySection({
         {feed.length > DASHBOARD_FEED_LIMIT && (
           <Link
             href={`/h/${slug}/app/activity`}
-            className="text-xs text-accent underline-offset-2 hover:underline"
+            className="-my-3 inline-flex min-h-11 items-center text-xs text-accent underline-offset-2 hover:underline"
           >
             See all →
           </Link>

@@ -92,14 +92,14 @@ export function ShoppingItems({
             </h2>
             <form action={clearBought}>
               <input type="hidden" name="slug" value={slug} />
-              <SubmitButton className="btn-ghost px-3 py-1 text-xs" pendingLabel="Clearing…">
+              <SubmitButton className="btn-ghost min-h-11 px-3 py-1 text-xs" pendingLabel="Clearing…">
                 Clear bought
               </SubmitButton>
             </form>
           </div>
           <ul className="mt-2 space-y-2">
             {bought.map((item) => (
-              <Card as="li" key={item.id} muted flat className="flex items-center gap-3">
+              <Card as="li" key={item.id} flat className="flex items-center gap-3">
                 <form
                   action={async (fd) => {
                     setBought({ id: item.id, bought: false });
