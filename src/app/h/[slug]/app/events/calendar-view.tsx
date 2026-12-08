@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { addDays, parseDate, fmtDate } from "@/lib/date-strings";
@@ -9,11 +9,16 @@ import type { CalendarData, CalendarViewMode } from "./calendar-data";
 import { MonthGrid } from "./month-grid";
 import { WeekGrid } from "./week-grid";
 import { CompactCalendar } from "./compact-calendar";
+import { EventList } from "./event-list";
+import { EVENT_CATEGORIES, filterByCategory, type EventCategoryFilter } from "@/lib/event-categories";
 
 const VIEW_OPTIONS: { value: CalendarViewMode; label: string }[] = [
   { value: "month", label: "Month" },
   { value: "week", label: "Week" },
+  { value: "list", label: "List" },
 ];
+
+const FILTER_OPTIONS: EventCategoryFilter[] = ["All", ...EVENT_CATEGORIES];
 
 function shiftMonth(anchorDate: string, delta: number): string {
   const { y, m } = parseDate(anchorDate);
@@ -49,6 +54,20 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
   const [isPending, startTransition] = useTransition();
   // Direction of the last navigation: 1 = next, -1 = prev, 0 = today/view switch.
   const [dir, setDir] = useState(0);
+  // Client-only, like the Activity filters: survives view switches and paging
+  // (this component never remounts), resets when you leave the page.
+  const [category, setCategory] = useState<EventCategoryFilter>("All");
+
+  // Filter once here so the grids/compact calendar/list stay unaware of it —
+  // they just get fewer items (keeps "+N more" counts and dots correct).
+  const shown = useMemo(
+    () => ({
+      ...data,
+      occurrencesByDate: filterByCategory(data.occurrencesByDate, category),
+      eventList: category === "All" ? data.eventList : data.eventList.filter((e) => e.category === category),
+    }),
+    [data, category]
+  );
 
   function reload(view: CalendarViewMode, anchorDate: string, direction = 0) {
     startTransition(async () => {
@@ -71,34 +90,44 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
     reload(data.view, t, t < g[0] ? -1 : t > g[g.length - 1] ? 1 : 0);
   }
 
-  const title = data.view === "month" ? monthTitle(data.anchorDate) : weekTitle(data.gridDates);
+  const isList = data.view === "list";
+  const title = isList
+    ? "All events"
+    : data.view === "month"
+    ? monthTitle(data.anchorDate)
+    : weekTitle(data.gridDates);
 
   return (
     <div className={isPending ? "opacity-60 transition-opacity" : ""}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={goPrev}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card transition duration-100 active:scale-[0.97]"
-            aria-label="Previous"
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={goNext}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card transition duration-100 active:scale-[0.97]"
-            aria-label="Next"
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button type="button" onClick={goToday} className="btn-ghost px-4 text-sm">
-            Today
-          </button>
+          {/* Paging doesn't apply to the List view, which shows every event. */}
+          {!isList && (
+            <>
+              <button
+                type="button"
+                onClick={goPrev}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card transition duration-100 active:scale-[0.97]"
+                aria-label="Previous"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card transition duration-100 active:scale-[0.97]"
+                aria-label="Next"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={goToday} className="btn-ghost px-4 text-sm">
+                Today
+              </button>
+            </>
+          )}
           <span className="font-display text-lg font-semibold tracking-tight">{title}</span>
         </div>
-        <div className="w-full sm:w-48">
+        <div className="w-full sm:w-64">
           <SegmentedControl
             label="Calendar view"
             options={VIEW_OPTIONS}
@@ -108,6 +137,24 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
         </div>
       </div>
 
+      <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by category">
+        {FILTER_OPTIONS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={category === c}
+            onClick={() => setCategory(c)}
+            className={`h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
+              category === c
+                ? "border-accent bg-accentsoft text-accentdark"
+                : "border-line bg-surface hover:border-accent"
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
       {/* Keyed so each new period remounts and replays its entry animation. */}
       <div
         key={`${data.view}-${data.anchorDate}`}
@@ -115,12 +162,18 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
           dir > 0 ? "motion-safe:animate-slide-from-right" : dir < 0 ? "motion-safe:animate-slide-from-left" : "motion-safe:animate-fade-in"
         }`}
       >
-        <div className="sm:hidden">
-          <CompactCalendar slug={slug} data={data} />
-        </div>
-        <div className="hidden sm:block">
-          {data.view === "month" ? <MonthGrid slug={slug} data={data} /> : <WeekGrid slug={slug} data={data} />}
-        </div>
+        {isList ? (
+          <EventList slug={slug} items={shown.eventList} />
+        ) : (
+          <>
+            <div className="sm:hidden">
+              <CompactCalendar slug={slug} data={shown} />
+            </div>
+            <div className="hidden sm:block">
+              {data.view === "month" ? <MonthGrid slug={slug} data={shown} /> : <WeekGrid slug={slug} data={shown} />}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
