@@ -17,12 +17,12 @@ export default async function MembersPage({ params }: { params: { slug: string }
         {houseMembers.map((m) => (
           <li
             key={m.id}
-            className="flex items-center justify-between rounded-xl bg-surface p-4 shadow-card"
+            className="row justify-between"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <span
                 className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
-                style={{ background: m.color, opacity: m.active ? 1 : 0.5 }}
+                style={{ background: m.color, filter: m.active ? undefined : "grayscale(1)" }}
               >
                 {m.username.slice(0, 1).toUpperCase()}
               </span>

@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { SubmitButton } from "@/components/SubmitButton";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { saveEvent, deleteEvent, type FormState } from "./actions";
 import type { Recurrence } from "@/lib/events";
 
-const FREQ_OPTIONS: { key: Recurrence["freq"]; label: string }[] = [
-  { key: "none", label: "Once" },
-  { key: "monthly", label: "Monthly" },
-  { key: "months", label: "Every N months" },
-  { key: "yearly", label: "Yearly" },
+const FREQ_OPTIONS: { value: Recurrence["freq"]; label: string }[] = [
+  { value: "none", label: "Once" },
+  { value: "monthly", label: "Monthly" },
+  { value: "months", label: "Every N months" },
+  { value: "yearly", label: "Yearly" },
 ];
 
 export function EventForm({
@@ -33,7 +33,6 @@ export function EventForm({
   };
   defaultDate?: string;
 }) {
-  const router = useRouter();
   const [state, formAction] = useFormState<FormState, FormData>(saveEvent, undefined);
   const [freq, setFreq] = useState<Recurrence["freq"]>(initial?.recurrence.freq ?? "none");
   const [nextDate, setNextDate] = useState(initial?.nextDate ?? defaultDate ?? "");
@@ -51,14 +50,14 @@ export function EventForm({
   };
 
   return (
-    <form action={formAction} className="mt-6 flex flex-col gap-4">
+    <form action={formAction} className="mt-6 flex flex-col gap-2">
       <input type="hidden" name="slug" value={slug} />
       {initial && <input type="hidden" name="eventId" value={initial.eventId} />}
       <input type="hidden" name="freq" value={freq} />
       {freq === "monthly" && <input type="hidden" name="monthlyDay" value={monthlyDay} />}
       {freq === "months" && <input type="hidden" name="monthsInterval" value={monthsInterval} />}
 
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="field-label flex flex-col gap-2">
         Title
         <input
           name="title"
@@ -69,7 +68,7 @@ export function EventForm({
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="field-label flex flex-col gap-2">
         Note
         <input
           name="note"
@@ -80,7 +79,7 @@ export function EventForm({
       </label>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="field-label flex flex-col gap-2">
           Date
           <input
             name="nextDate"
@@ -96,7 +95,7 @@ export function EventForm({
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="field-label flex flex-col gap-2">
           Remind days before
           <input
             name="remindDaysBefore"
@@ -109,23 +108,23 @@ export function EventForm({
       </div>
 
       <div>
-        <label className="flex items-center gap-2 text-sm font-medium">
+        <label className="flex min-h-11 items-center gap-2 px-1 text-[15px] font-semibold">
           <input
             type="checkbox"
             name="allDay"
             defaultChecked={allDay}
             onChange={(e) => setAllDay(e.target.checked)}
-            className="h-4 w-4 accent-accent"
+            className="h-5 w-5 accent-accent"
           />
           All day
         </label>
         {!allDay && (
           <div className="mt-2 grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm font-medium">
+            <label className="field-label flex flex-col gap-2">
               Start time
               <input name="startTime" type="time" defaultValue={initial?.startTime ?? ""} required={!allDay} />
             </label>
-            <label className="flex flex-col gap-1 text-sm font-medium">
+            <label className="field-label flex flex-col gap-2">
               End time (optional)
               <input name="endTime" type="time" defaultValue={initial?.endTime ?? ""} />
             </label>
@@ -133,33 +132,22 @@ export function EventForm({
         )}
       </div>
 
-      <fieldset>
-        <legend className="text-sm font-medium">Repeats</legend>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {FREQ_OPTIONS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => {
-                setFreq(f.key);
-                if (f.key === "monthly") {
-                  const day = dayOfMonth(nextDate);
-                  if (day) setMonthlyDay(day);
-                }
-              }}
-              aria-pressed={freq === f.key}
-              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
-                freq === f.key
-                  ? "border-accent bg-accentsoft text-accentdark"
-                  : "border-line bg-surface hover:border-accent"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+      <fieldset className="mt-2">
+        <legend className="field-label mb-2">Repeats</legend>
+        <SegmentedControl
+          label="Repeats"
+          options={FREQ_OPTIONS}
+          value={freq}
+          onChange={(f) => {
+            setFreq(f);
+            if (f === "monthly") {
+              const day = dayOfMonth(nextDate);
+              if (day) setMonthlyDay(day);
+            }
+          }}
+        />
         {freq === "monthly" && (
-          <label className="mt-2 flex items-center gap-2 text-sm">
+          <label className="mt-2 flex items-center gap-2 px-1 text-sm">
             Day of month
             <input
               type="number"
@@ -172,7 +160,7 @@ export function EventForm({
           </label>
         )}
         {freq === "months" && (
-          <label className="mt-2 flex items-center gap-2 text-sm">
+          <label className="mt-2 flex items-center gap-2 px-1 text-sm">
             Every
             <input
               type="number"
@@ -186,41 +174,36 @@ export function EventForm({
         )}
       </fieldset>
 
-      <label className="flex items-center gap-2 text-sm font-medium">
+      <label className="flex min-h-11 items-center gap-2 px-1 text-[15px] font-semibold">
         <input
           type="checkbox"
           name="active"
           defaultChecked={initial?.active ?? true}
-          className="h-4 w-4 accent-accent"
+          className="h-5 w-5 accent-accent"
         />
         Active (sends reminders)
       </label>
 
       {state?.error && <p className="text-sm text-danger">{state.error}</p>}
 
-      <div className="flex items-center gap-3">
-        <SubmitButton className="btn-primary" pendingLabel="Saving…" name="intent" value="save">
-          {initial ? "Save event" : "Create event"}
+      <SubmitButton className="btn-primary mt-4 w-full" pendingLabel="Saving…" name="intent" value="save">
+        {initial ? "Save event" : "Create event"}
+      </SubmitButton>
+      {initial && (
+        <SubmitButton
+          formAction={deleteEvent}
+          formNoValidate
+          className="btn-danger w-full"
+          pendingLabel="Deleting…"
+          name="intent"
+          value="delete"
+          onClick={(e) => {
+            if (!confirm("Delete this event?")) e.preventDefault();
+          }}
+        >
+          Delete
         </SubmitButton>
-        <button type="button" className="btn-ghost" onClick={() => router.back()}>
-          Cancel
-        </button>
-        {initial && (
-          <SubmitButton
-            formAction={deleteEvent}
-            formNoValidate
-            className="btn-danger ml-auto"
-            pendingLabel="Deleting…"
-            name="intent"
-            value="delete"
-            onClick={(e) => {
-              if (!confirm("Delete this event?")) e.preventDefault();
-            }}
-          >
-            Delete
-          </SubmitButton>
-        )}
-      </div>
+      )}
     </form>
   );
 }

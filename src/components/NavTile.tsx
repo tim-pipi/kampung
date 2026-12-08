@@ -1,27 +1,15 @@
 import Link from "next/link";
-import { Badge } from "./Badge";
+import { ChevronRight } from "lucide-react";
 
-export function NavTile({
-  href,
-  label,
-  description,
-  count,
-}: {
-  href: string;
-  label: string;
-  description: string;
-  count?: number;
-}) {
+// One row of a `.group-list`: label + description subline + chevron.
+export function NavTile({ href, label, description }: { href: string; label: string; description: string }) {
   return (
-    <Link
-      href={href}
-      className="flex flex-col gap-0.5 rounded-xl border border-line bg-surface p-3.5 transition hover:border-accent hover:bg-accentsoft/40 active:scale-[0.98] active:bg-accentsoft/60"
-    >
-      <span className="flex items-center gap-2 font-display text-sm font-semibold">
-        {label}
-        {!!count && <Badge tone="accent">{count}</Badge>}
+    <Link href={href} className="flex min-h-14 items-center gap-3 py-3 transition active:opacity-70">
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{label}</span>
+        <span className="block text-xs text-inkmuted">{description}</span>
       </span>
-      <span className="text-xs text-inkmuted">{description}</span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-inkmuted" aria-hidden="true" />
     </Link>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SheetHeader } from "@/components/SheetHeader";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/guard";
 import { MemberForm } from "../member-form";
@@ -16,13 +16,7 @@ export default async function EditMember({
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <Link
-        href={`/h/${params.slug}/app/members`}
-        className="text-sm text-inkmuted hover:underline"
-      >
-        ← Back
-      </Link>
-      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight">Edit member</h1>
+      <SheetHeader title="Edit member" href={`/h/${params.slug}/app/members`} />
       {target.id === me.id && (
         <p className="mt-1 text-xs text-inkmuted">Editing your own profile.</p>
       )}

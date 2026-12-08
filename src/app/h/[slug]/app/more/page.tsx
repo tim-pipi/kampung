@@ -12,32 +12,24 @@ export default async function More({ params }: { params: { slug: string } }) {
   return (
     <main className="mx-auto max-w-2xl px-4 pb-24 pt-6 sm:px-6">
       <PageHeader title="More" />
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <NavTile
-          href={`/h/${params.slug}/app/recurring`}
-          label="Recurring bills"
-          description="Auto-posted monthly"
-        />
-        <NavTile
-          href={`/h/${params.slug}/app/members`}
-          label="Members"
-          description="House roster"
-        />
-        <NavTile
-          href={`/h/${params.slug}/app/telegram`}
-          label="Telegram"
-          description="Notifications"
-        />
-      </div>
+      <nav aria-label="More" className="group-list mt-4">
+        {[
+          ["recurring", "Recurring bills", "Auto-posted monthly"],
+          ["members", "Members", "House roster"],
+          ["telegram", "Telegram", "Notifications"],
+        ].map(([path, label, description]) => (
+          <NavTile key={path} href={`/h/${params.slug}/app/${path}`} label={label} description={description} />
+        ))}
+      </nav>
 
-      <section className="mt-8 flex items-center justify-between gap-3 rounded-xl border border-line p-3.5">
+      <section className="row mt-4 justify-between">
         <span className="flex items-center gap-2 text-sm">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: me.color }} />
           Signed in as <strong>{me.username}</strong>
         </span>
         <form action={logout}>
           <input type="hidden" name="slug" value={params.slug} />
-          <SubmitButton className="btn-ghost min-h-11 px-3 py-1.5 text-sm" pendingLabel="Logging out…">
+          <SubmitButton className="btn-ghost px-3 py-1.5 text-sm" pendingLabel="Logging out…">
             Log out
           </SubmitButton>
         </form>

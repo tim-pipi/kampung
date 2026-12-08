@@ -6,7 +6,6 @@ import { eq } from "drizzle-orm";
 import { requireMember } from "@/lib/guard";
 import { fmtSGD } from "@/lib/constants";
 import { sgToday } from "@/lib/recurring";
-import { Card } from "@/components/Card";
 import { Badge } from "@/components/Badge";
 import { PageHeader } from "@/components/PageHeader";
 import { CardListSkeleton } from "@/components/Skeleton";
@@ -64,13 +63,13 @@ async function TemplateList({
   const { ym } = sgToday();
 
   return templates.length === 0 ? (
-    <p className="mt-6 rounded-xl border border-dashed border-line p-6 text-center text-sm text-inkmuted">
+    <p className="mt-6 rounded-[22px] border border-dashed border-line p-6 text-center text-sm text-inkmuted">
       No templates yet. Start with rent — it'll post itself every month.
     </p>
   ) : (
     <ul className="mt-4 space-y-2">
       {templates.map((t) => (
-        <Card as="li" key={t.id}>
+        <li key={t.id} className="row flex-col items-stretch gap-0">
           <div className="flex items-center justify-between gap-3">
             <Link
               href={`/h/${slug}/app/recurring/${t.id}`}
@@ -106,7 +105,7 @@ async function TemplateList({
               </form>
             )}
           </div>
-        </Card>
+        </li>
       ))}
     </ul>
   );

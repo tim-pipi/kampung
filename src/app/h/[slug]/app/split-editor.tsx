@@ -19,12 +19,14 @@ const METHODS: { key: SplitMethod; label: string; hint: string }[] = [
 // parseSplitConfig/saveTemplate read: splitMethod, p_<id>, v_<id>.
 export function SplitEditor({
   members,
+  meId,
   amount,
   payerId,
   initial,
   defaultMethod,
 }: {
   members: Member[];
+  meId?: number;
   amount: string;
   payerId: number;
   initial?: { method: SplitMethod; participants: number[]; values: Record<number, number> };
@@ -145,7 +147,7 @@ export function SplitEditor({
                 >
                   {active ? "✓" : ""}
                 </span>
-                <span className="truncate">{m.username}</span>
+                <span className="truncate">{m.id === meId ? `${m.username} (me)` : m.username}</span>
               </label>
               {showValueInputs && active && (
                 <span className="flex items-center gap-1.5 text-sm text-inkmuted">

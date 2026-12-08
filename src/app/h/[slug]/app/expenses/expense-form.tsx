@@ -92,6 +92,7 @@ export function ExpenseForm({
           <div className="mt-2">
             <SplitEditor
               members={members}
+              meId={meId}
               amount={amount}
               payerId={payer}
               defaultMethod="equal"

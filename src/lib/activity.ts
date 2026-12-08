@@ -1,7 +1,7 @@
 import { addDays, parseDate } from "@/lib/date-strings";
 import type { expenses, settlements } from "@/db/schema";
 
-// Shared by activity/page.tsx's initial server render and the loadMoreActivity
+// Shared by Home's initial server render and the loadMoreActivity
 // action's subsequent "Load more" fetches, so both slice the merged feed in
 // the same increments.
 export const ACTIVITY_PAGE_SIZE = 20;
@@ -52,7 +52,7 @@ const COMPARATORS: Record<FeedSort, (a: FeedItem, b: FeedItem) => number> = {
 };
 
 // Merges expenses + settlements into one feed. Shared by the dashboard (which
-// only shows the most recent slice) and the full /activity page, so the
+// only shows the most recent slice) and the Home "Load more" history, so the
 // merge/sort order never drifts between the two.
 export function buildFeed(
   exp: ExpenseRow[],
