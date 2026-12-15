@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { CardListSkeleton } from "@/components/Skeleton";
 import { fmtDay } from "@/lib/activity";
 import type { CalendarData } from "./calendar-data";
 
@@ -83,7 +84,9 @@ export function CompactCalendar({ slug, data }: { slug: string; data: CalendarDa
           + Add event
         </Link>
       </div>
-      {events.length === 0 ? (
+      {data.loading ? (
+        <CardListSkeleton rows={1} />
+      ) : events.length === 0 ? (
         <p className="mt-2 rounded-[22px] border border-dashed border-line p-5 text-center text-sm text-inkmuted">
           Nothing on this day.
         </p>

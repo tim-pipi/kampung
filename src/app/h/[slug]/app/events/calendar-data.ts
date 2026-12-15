@@ -1,24 +1,18 @@
 import { db } from "@/db";
 import { houseEvents, members } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { sgToday } from "@/lib/recurring";
-import { getMonthGridDates, getWeekDates } from "@/lib/calendar-grid";
+import { calendarShell, type CalendarViewMode } from "./calendar-shell";
 import {
   projectOccurrences,
   formatEventDate,
   formatEventTime,
   describeRecurrence,
-  fmtDate,
   type Recurrence,
 } from "@/lib/events";
 import { isEventCategory, type EventCategory } from "@/lib/event-categories";
 
-export type CalendarViewMode = "month" | "week" | "list";
-
-// Untrusted view strings (URL, client action args) collapse to "month".
-export function parseViewMode(v: unknown): CalendarViewMode {
-  return v === "week" || v === "list" ? v : "month";
-}
+// Live in calendar-shell.ts (client-safe); re-exported for existing importers.
+export { parseViewMode, type CalendarViewMode } from "./calendar-shell";
 
 export type CalendarOccurrence = {
   id: number;
@@ -57,6 +51,8 @@ export type CalendarData = {
   occurrencesByDate: Record<string, CalendarOccurrence[]>;
   // Active events soonest-first, then paused/finished ones soonest-first.
   eventList: CalendarListItem[];
+  // True only on calendarShell()'s placeholder, before events have loaded.
+  loading?: boolean;
 };
 
 function reminderLabel(days: number): string {
@@ -76,13 +72,7 @@ export async function buildCalendarData(
   view: CalendarViewMode,
   anchorDate: string
 ): Promise<CalendarData> {
-  const { year, month, day } = sgToday();
-  const todayDate = fmtDate(year, month, day);
-
-  const [ay, am] = anchorDate.split("-").map(Number);
-  // List view still gets the anchor's month grid, so switching back to Month/Week
-  // from List never sees an empty grid.
-  const gridDates = view === "week" ? getWeekDates(anchorDate) : getMonthGridDates(ay, am);
+  const { gridDates, todayDate } = calendarShell(view, anchorDate);
   const rangeStart = gridDates[0];
   const rangeEnd = gridDates[gridDates.length - 1];
 

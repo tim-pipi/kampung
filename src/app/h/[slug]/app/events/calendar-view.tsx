@@ -1,11 +1,14 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CardListSkeleton } from "@/components/Skeleton";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { addDays, parseDate, fmtDate } from "@/lib/date-strings";
 import { getCalendarData } from "./actions";
-import type { CalendarData, CalendarViewMode } from "./calendar-data";
+import type { CalendarData } from "./calendar-data";
+import { calendarShell, parseViewMode, type CalendarViewMode } from "./calendar-shell";
 import { MonthGrid } from "./month-grid";
 import { WeekGrid } from "./week-grid";
 import { CompactCalendar } from "./compact-calendar";
@@ -52,8 +55,9 @@ function weekTitle(gridDates: string[]): string {
 export function CalendarView({ slug, initialData }: { slug: string; initialData: CalendarData }) {
   const [data, setData] = useState(initialData);
   const [isPending, startTransition] = useTransition();
-  // Direction of the last navigation: 1 = next, -1 = prev, 0 = today/view switch.
-  const [dir, setDir] = useState(0);
+  // Direction of the last navigation: 1 = next, -1 = prev, 0 = today/view switch,
+  // null = first render (no entry animation, so events filling in don't flash the grid).
+  const [dir, setDir] = useState<number | null>(null);
   // Client-only, like the Activity filters: survives view switches and paging
   // (this component never remounts), resets when you leave the page.
   const [category, setCategory] = useState<EventCategoryFilter>("All");
@@ -91,6 +95,7 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
   }
 
   const isList = data.view === "list";
+  const loading = !!data.loading;
   const title = isList
     ? "All events"
     : data.view === "month"
@@ -98,7 +103,13 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
     : weekTitle(data.gridDates);
 
   return (
-    <div className={isPending ? "opacity-60 transition-opacity" : ""}>
+    // Controls are disabled until events load: this placeholder is replaced
+    // wholesale by the loaded view, so any state set here would be lost.
+    <fieldset
+      disabled={loading}
+      aria-busy={loading || isPending}
+      className={`m-0 min-w-0 border-0 p-0 ${isPending || loading ? "opacity-60 transition-opacity" : ""}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {/* Paging doesn't apply to the List view, which shows every event. */}
@@ -158,11 +169,17 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
       {/* Keyed so each new period remounts and replays its entry animation. */}
       <div
         key={`${data.view}-${data.anchorDate}`}
-        className={`mt-4 motion-reduce:animate-fade-in ${
-          dir > 0 ? "motion-safe:animate-slide-from-right" : dir < 0 ? "motion-safe:animate-slide-from-left" : "motion-safe:animate-fade-in"
+        className={`mt-4 ${
+          dir === null
+            ? ""
+            : `motion-reduce:animate-fade-in ${
+                dir > 0 ? "motion-safe:animate-slide-from-right" : dir < 0 ? "motion-safe:animate-slide-from-left" : "motion-safe:animate-fade-in"
+              }`
         }`}
       >
-        {isList ? (
+        {isList && loading ? (
+          <CardListSkeleton rows={3} />
+        ) : isList ? (
           <EventList slug={slug} items={shown.eventList} />
         ) : (
           <>
@@ -175,6 +192,14 @@ export function CalendarView({ slug, initialData }: { slug: string; initialData:
           </>
         )}
       </div>
-    </div>
+    </fieldset>
   );
+}
+
+// loading.tsx's version: the same empty grid, built from the URL, shown while
+// the server checks the session (it gets no params/searchParams as props).
+export function CalendarLoadingView() {
+  const { slug } = useParams<{ slug: string }>();
+  const sp = useSearchParams();
+  return <CalendarView slug={slug} initialData={calendarShell(parseViewMode(sp.get("view")), sp.get("date"))} />;
 }

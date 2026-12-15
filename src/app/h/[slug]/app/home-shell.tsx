@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
+import { Plus, SlidersHorizontal } from "lucide-react";
 
 // `active` is reported up by HomeFeed (which owns the query) so the toggle can
 // show that filters are on even while the panel is closed.
@@ -42,5 +43,32 @@ export function HomeShell({ avatar, children }: { avatar: React.ReactNode; child
       </div>
       {children}
     </FiltersContext.Provider>
+  );
+}
+
+// Avatar leads to More, where Log out lives. Shared with loading.tsx, which
+// passes a placeholder circle since the member isn't known yet.
+export function AvatarLink({ slug, label, children }: { slug: string; label: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={`/h/${slug}/app/more`}
+      className="flex h-11 w-11 items-center justify-center rounded-full transition active:scale-90"
+      aria-label={label}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export function AddExpenseButton({ slug }: { slug: string }) {
+  return (
+    // 5.5rem clears the floating tab bar plus the home-indicator inset.
+    <Link
+      href={`/h/${slug}/app/expenses/new`}
+      className="material fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-20 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-line/50 bg-surface/80 px-6 font-semibold shadow-[0_8px_32px_rgba(0,0,0,0.12)] backdrop-blur-xl transition active:scale-95"
+    >
+      <Plus className="h-5 w-5" aria-hidden="true" />
+      Add expense
+    </Link>
   );
 }

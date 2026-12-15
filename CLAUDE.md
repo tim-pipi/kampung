@@ -380,7 +380,16 @@ vercel.json           crons: "5 16 * * *" (00:05 SGT, bills) and "0 11 * * *" (1
 - **Loading/streaming:** every route under `/h/[slug]/app` has its own
   `loading.tsx` (skeletons in `components/Skeleton.tsx`), so a tap navigates
   instantly while the server renders — **a new route needs one too**, or
-  navigation to it blocks on the full render. Pages with data beyond
+  navigation to it blocks on the full render. **A `loading.tsx` is the real
+  page minus its data**, not a generic skeleton: it's a `"use client"` file
+  that gets the slug from `useParams()` (loading files receive no props) and
+  renders the real headers, links, buttons and static text, with `Skeleton`
+  only where a DB read goes. Share static pieces with the page (e.g.
+  `more/more-nav.tsx`, `AddExpenseButton` in `home-shell.tsx`) so the two
+  can't drift; a real form shown while loading sits in a disabled
+  `<fieldset>` (input typed there would be lost on the swap). The calendar
+  goes further: its empty grid (`events/calendar-shell.ts`) renders from the
+  URL alone and events fill in. Pages with data beyond
   `requireMember` await the guard first (Invariant 6), render their header,
   then stream the data section behind `<Suspense>` with a matching skeleton.
   Home's sections live in `dashboard-sections.tsx`: PositionSection reads the

@@ -1,5 +1,9 @@
+"use client";
+
+import { useParams } from "next/navigation";
 import { FormPageSkeleton } from "@/components/Skeleton";
 
 export default function Loading() {
-  return <FormPageSkeleton title="Edit recurring bill" fields={6} />;
+  const { slug } = useParams<{ slug: string }>();
+  return <FormPageSkeleton title="Edit recurring bill" href={`/h/${slug}/app/recurring`} fields={6} />;
 }

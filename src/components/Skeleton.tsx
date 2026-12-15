@@ -1,10 +1,14 @@
+import { SheetHeader } from "@/components/SheetHeader";
+
 // Loading placeholders shared by route-level loading.tsx files and in-page
 // <Suspense> fallbacks. Each shape mirrors the real markup's spacing so the
 // swap from skeleton → content doesn't shift the layout. Pulse animation is
 // already disabled under prefers-reduced-motion by globals.css.
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded-md bg-line/70 ${className}`.trim()} />;
+  // Default radius only when the caller sets none: with both, rounded-md wins in the CSS order.
+  const radius = className.includes("rounded") ? "" : "rounded-md";
+  return <div aria-hidden="true" className={`animate-pulse ${radius} bg-line/70 ${className}`.trim()} />;
 }
 
 // Wrapper for a whole loading page: announces the busy state to screen readers.
@@ -14,28 +18,6 @@ export function SkeletonPage({ className, children }: { className: string; child
       <span className="sr-only">Loading…</span>
       {children}
     </main>
-  );
-}
-
-// PageHeader-shaped placeholder. `title` is static per route, so render it
-// for real — immediate confirmation that the tap landed on the right page.
-export function PageHeaderSkeleton({
-  title,
-  withAction = false,
-  withBack = true,
-}: {
-  title: string;
-  withAction?: boolean;
-  withBack?: boolean;
-}) {
-  return (
-    <div>
-      {withBack && <Skeleton className="mb-2 h-11 w-11 rounded-full" />}
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl font-bold tracking-tight">{title}</h1>
-        {withAction && <Skeleton className="h-9 w-32 rounded-lg" />}
-      </div>
-    </div>
   );
 }
 
@@ -120,62 +102,24 @@ export function ShoppingListSkeleton() {
   );
 }
 
-export function ShoppingAddFormSkeleton() {
-  return (
-    <div className="mt-4 flex flex-col gap-2 sm:flex-row" aria-hidden="true">
-      <Skeleton className="h-10 w-full rounded-lg sm:flex-1" />
-      <Skeleton className="h-10 w-full rounded-lg sm:flex-1" />
-      <Skeleton className="h-10 w-full rounded-lg sm:w-20" />
-    </div>
-  );
-}
-
-// ---- Calendar ----
-
-export function CalendarSkeleton() {
-  return (
-    <div aria-hidden="true">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-11 w-11 rounded-lg" />
-          <Skeleton className="h-11 w-16 rounded-lg" />
-          <Skeleton className="h-11 w-11 rounded-lg" />
-          <Skeleton className="h-6 w-32" />
-        </div>
-        <div className="flex gap-1.5">
-          <Skeleton className="h-11 w-20 rounded-full" />
-          <Skeleton className="h-11 w-20 rounded-full" />
-        </div>
-      </div>
-      {/* Phone: mirrors CompactCalendar (dot grid + selected-day list). */}
-      <div className="mt-4 sm:hidden">
-        <div className="rounded-xl bg-surface p-2 shadow-card">
-          <div className="grid grid-cols-7 gap-y-1 py-1">
-            {Array.from({ length: 35 }, (_, i) => (
-              <div key={i} className="flex h-12 items-center justify-center">
-                <Skeleton className="h-7 w-7 rounded-full" />
-              </div>
-            ))}
-          </div>
-        </div>
-        <Skeleton className="mt-4 h-4 w-20" />
-        <CardListSkeleton rows={2} />
-      </div>
-      <Skeleton className="mt-4 hidden h-[28rem] w-full rounded-xl sm:block" />
-    </div>
-  );
-}
-
 // ---- Create/edit forms ----
 
-export function FormPageSkeleton({ title, fields = 5 }: { title: string; fields?: number }) {
+// The real sheet header (close/back works while loading) over placeholder
+// fields. Loading files are client components, so they can pass the slug.
+export function FormPageSkeleton({
+  title,
+  href,
+  icon,
+  fields = 5,
+}: {
+  title: string;
+  href: string;
+  icon?: "close" | "back";
+  fields?: number;
+}) {
   return (
     <SkeletonPage className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-11 w-11 rounded-full" />
-        <h1 className="text-[17px] font-semibold">{title}</h1>
-        <span className="w-11" />
-      </div>
+      <SheetHeader title={title} href={href} icon={icon} />
       <div className="mt-6 space-y-5">
         {Array.from({ length: fields }, (_, i) => (
           <div key={i} className="space-y-2">
