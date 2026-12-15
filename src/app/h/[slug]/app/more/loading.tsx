@@ -1,14 +1,24 @@
-import { PageHeaderSkeleton, Skeleton, SkeletonPage } from "@/components/Skeleton";
+"use client";
 
+import { useParams } from "next/navigation";
+import { PageHeader } from "@/components/PageHeader";
+import { Skeleton, SkeletonPage } from "@/components/Skeleton";
+import { LogoutForm, MoreNav } from "./more-nav";
+
+// The real page; only the signed-in name (a DB read) is a placeholder.
 export default function MoreLoading() {
+  const { slug } = useParams<{ slug: string }>();
   return (
     <SkeletonPage className="mx-auto max-w-2xl px-4 pb-24 pt-6 sm:px-6">
-      <PageHeaderSkeleton withBack={false} title="More" />
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-[62px] rounded-xl" />
-        ))}
-      </div>
+      <PageHeader title="More" />
+      <MoreNav slug={slug} />
+      <section className="row mt-4 justify-between">
+        <span className="flex items-center gap-2 text-sm">
+          <Skeleton className="h-2.5 w-2.5 rounded-full" />
+          Signed in as <Skeleton className="h-4 w-16" />
+        </span>
+        <LogoutForm slug={slug} />
+      </section>
     </SkeletonPage>
   );
 }

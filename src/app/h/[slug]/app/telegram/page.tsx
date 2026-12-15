@@ -2,6 +2,7 @@ import { requireMember } from "@/lib/guard";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { generateLinkCode, disconnectTelegram } from "./actions";
+import { TelegramHelp } from "./telegram-help";
 
 export const dynamic = "force-dynamic";
 
@@ -45,11 +46,7 @@ export default async function TelegramPage({ params }: { params: { slug: string 
         </div>
       )}
 
-      <p className="mt-4 text-xs text-inkmuted">
-        New expenses and settlements post to the linked group as they happen. A weekly
-        digest goes out Sunday evenings with month-to-date spend and outstanding balances.
-        In the group, <code>/balances</code> and <code>/summary</code> work on demand once linked.
-      </p>
+      <TelegramHelp />
     </main>
   );
 }

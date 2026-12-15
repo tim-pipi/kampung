@@ -1,5 +1,9 @@
+"use client";
+
+import { useParams } from "next/navigation";
 import { FormPageSkeleton } from "@/components/Skeleton";
 
 export default function Loading() {
-  return <FormPageSkeleton title="Edit member" fields={3} />;
+  const { slug } = useParams<{ slug: string }>();
+  return <FormPageSkeleton title="Edit member" href={`/h/${slug}/app/members`} fields={3} />;
 }
